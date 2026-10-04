@@ -120,12 +120,12 @@ export function AppShell() {
         <Link to="/" className="app-wordmark">
           brie
         </Link>
-        <label className="app-meta" htmlFor="workspace-switcher">
+        <label className="sr-only" htmlFor="workspace-switcher">
           Workspace
         </label>
         <select
           id="workspace-switcher"
-          className="app-select"
+          className="app-workspace-switcher"
           value={workspace.data.id}
           onChange={(event) => {
             if (event.target.value === '__create') {
@@ -143,16 +143,6 @@ export function AppShell() {
           ))}
           <option value="__create">Create workspace</option>
         </select>
-        {canAdminWorkspace(role) ? (
-          <Button variant="secondary" onClick={(event) => {
-            // The mobile invite button disappears when its navigation sheet closes.
-            inviteReturnFocus.current = menuOpen ? menuTrigger.current : event.currentTarget
-            setMenuOpen(false)
-            setInviteOpen(true)
-          }}>
-            Invite teammate
-          </Button>
-        ) : null}
       </div>
       <nav className="app-nav" aria-label="Workspace">
         <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'home')}>
@@ -176,6 +166,16 @@ export function AppShell() {
         ) : null}
       </nav>
       <div className="app-sidebar-footer">
+        {canAdminWorkspace(role) ? (
+          <button className="app-nav-item" onClick={(event) => {
+            // The mobile invite button disappears when its navigation sheet closes.
+            inviteReturnFocus.current = menuOpen ? menuTrigger.current : event.currentTarget
+            setMenuOpen(false)
+            setInviteOpen(true)
+          }}>
+            Invite teammate
+          </button>
+        ) : null}
         {canManageEvents(role) ? (
           <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'assistant')}>
             Assistant access
