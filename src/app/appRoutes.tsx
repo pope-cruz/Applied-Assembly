@@ -20,10 +20,8 @@ import { SettingsPage } from './features/workspaces/SettingsPage'
 import { DraftListPage } from './features/drafts/DraftListPage'
 import { DraftReviewPage } from './features/drafts/DraftReviewPage'
 import { AssistantAccessPage } from './features/workspaces/AssistantAccessPage'
-import { VenueComparePage } from './features/venues/VenueComparePage'
 import { VenueDetailPage } from './features/venues/VenueDetailPage'
 import { VenueFormPage } from './features/venues/VenueFormPage'
-import { VenueListPage } from './features/venues/VenueListPage'
 
 function NewEventPage() {
   return <EventFormPage mode="new" />
@@ -72,9 +70,10 @@ export const appChildren = [
       { path: 'assistant', Component: AssistantAccessPage },
       { path: 'drafts', Component: DraftListPage },
       { path: 'drafts/:draftId', Component: DraftReviewPage },
-      { path: 'venues', Component: VenueListPage },
+      // Venues live on each event now; old list and compare links go to Events.
+      { path: 'venues', element: <Navigate replace to="../events" relative="path" /> },
       { path: 'venues/new', Component: VenueFormPage },
-      { path: 'venues/compare', Component: VenueComparePage },
+      { path: 'venues/compare', element: <Navigate replace to="../../events" relative="path" /> },
       { path: 'venues/:venueId', Component: VenueDetailPage },
       { path: 'venues/:venueId/edit', Component: VenueFormPage },
       { path: 'events/new', Component: NewEventPage },

@@ -28,12 +28,6 @@ import type {
   Venue,
   VenueComparison,
   VenueDetail,
-  VenueBookingStepTemplate,
-  VenueBookingSteps,
-  EventBooking,
-  BookingRequestItemKey,
-  BookingRequestCheck,
-  BookingLogEntry,
   WorkspaceAttendanceField,
   WorkspaceAttendanceRow,
 } from './types'
@@ -139,10 +133,6 @@ export async function getEvent(workspaceId: string, eventId: string) {
   return rpc<EventRecord>('get_event', { p_workspace_id: workspaceId, p_event_id: eventId })
 }
 
-export async function listVenues(workspaceId: string, includeArchived = false) {
-  return rpc<Venue[]>('list_venues', { p_workspace_id: workspaceId, p_include_archived: includeArchived })
-}
-
 export async function compareVenues(workspaceId: string, includeArchived: boolean, eventId: string | null) {
   return rpc<VenueComparison[]>('compare_venues', {
     p_workspace_id: workspaceId, p_include_archived: includeArchived, p_event_id: eventId,
@@ -241,99 +231,6 @@ export async function setEventVenue(workspaceId: string, eventId: string, venueI
   return rpc<{ venueId: string | null; version: number }>('set_event_venue', {
     p_workspace_id: workspaceId, p_event_id: eventId, p_venue_id: venueId,
     p_expected_version: expectedVersion,
-  })
-}
-
-export async function getVenueBookingSteps(workspaceId: string, venueId: string) {
-  return rpc<VenueBookingSteps>('get_venue_booking_steps', { p_workspace_id: workspaceId, p_venue_id: venueId })
-}
-
-export async function setVenueBookingSteps(workspaceId: string, venueId: string, steps: VenueBookingStepTemplate[], version: number) {
-  return rpc<VenueBookingSteps>('set_venue_booking_steps', {
-    p_workspace_id: workspaceId, p_venue_id: venueId, p_steps: steps, p_expected_version: version,
-  })
-}
-
-export async function getEventBooking(workspaceId: string, eventId: string) {
-  return rpc<EventBooking | null>('get_event_booking', { p_workspace_id: workspaceId, p_event_id: eventId })
-}
-
-export async function listArchivedEventBookings(workspaceId: string, eventId: string) {
-  return rpc<EventBooking[]>('list_archived_event_bookings', { p_workspace_id: workspaceId, p_event_id: eventId })
-}
-
-export async function startEventBooking(workspaceId: string, eventId: string) {
-  return rpc<EventBooking>('start_event_booking', { p_workspace_id: workspaceId, p_event_id: eventId })
-}
-
-export async function setBookingStepStatus(workspaceId: string, stepId: string, status: EventBooking['steps'][number]['status'], version: number) {
-  return rpc<EventBooking>('set_booking_step_status', {
-    p_workspace_id: workspaceId, p_step_id: stepId, p_status: status, p_expected_version: version,
-  })
-}
-
-export async function archiveEventBooking(workspaceId: string, bookingId: string, version: number) {
-  return rpc<EventBooking>('archive_event_booking', { p_workspace_id: workspaceId, p_booking_id: bookingId, p_expected_version: version })
-}
-
-export async function restoreEventBooking(workspaceId: string, bookingId: string, version: number) {
-  return rpc<EventBooking>('restore_event_booking', { p_workspace_id: workspaceId, p_booking_id: bookingId, p_expected_version: version })
-}
-
-export async function getBookingRequestChecks(workspaceId: string, bookingId: string) {
-  return rpc<BookingRequestCheck[]>('get_booking_request_checks', { p_workspace_id: workspaceId, p_booking_id: bookingId })
-}
-
-export async function setBookingRequestCheck(
-  workspaceId: string, bookingId: string, itemKey: BookingRequestItemKey,
-  checked: boolean, version: number | null,
-) {
-  return rpc<BookingRequestCheck>('set_booking_request_check', {
-    p_workspace_id: workspaceId, p_booking_id: bookingId, p_item_key: itemKey,
-    p_checked: checked, p_expected_version: version,
-  })
-}
-
-export async function getBookingRequestDraft(workspaceId: string, bookingId: string) {
-  return rpc<{ draft: string; updatedAt: string | null; version: number }>('get_booking_request_draft', {
-    p_workspace_id: workspaceId, p_booking_id: bookingId,
-  })
-}
-
-export async function saveBookingRequestDraft(workspaceId: string, bookingId: string, draft: string, version: number) {
-  return rpc<{ draft: string; updatedAt: string; version: number }>('save_booking_request_draft', {
-    p_workspace_id: workspaceId, p_booking_id: bookingId,
-    p_draft: draft, p_expected_version: version,
-  })
-}
-
-export async function listBookingLogEntries(workspaceId: string, bookingId: string, includeArchived = false) {
-  return rpc<BookingLogEntry[]>('list_booking_log_entries', {
-    p_workspace_id: workspaceId, p_booking_id: bookingId, p_include_archived: includeArchived,
-  })
-}
-
-export async function saveBookingLogEntry(
-  workspaceId: string, bookingId: string, entryId: string | null,
-  entryType: BookingLogEntry['entryType'], occurredAt: string, notes: string,
-  version: number | null,
-) {
-  return rpc<BookingLogEntry>('save_booking_log_entry', {
-    p_workspace_id: workspaceId, p_booking_id: bookingId, p_entry_id: entryId,
-    p_entry_type: entryType, p_occurred_at: occurredAt, p_notes: notes,
-    p_expected_version: version,
-  })
-}
-
-export async function archiveBookingLogEntry(workspaceId: string, entryId: string, version: number) {
-  return rpc<Pick<BookingLogEntry, 'id' | 'removedAt' | 'version'>>('archive_booking_log_entry', {
-    p_workspace_id: workspaceId, p_entry_id: entryId, p_expected_version: version,
-  })
-}
-
-export async function restoreBookingLogEntry(workspaceId: string, entryId: string, version: number) {
-  return rpc<Pick<BookingLogEntry, 'id' | 'removedAt' | 'version'>>('restore_booking_log_entry', {
-    p_workspace_id: workspaceId, p_entry_id: entryId, p_expected_version: version,
   })
 }
 

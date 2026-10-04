@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/shadcn/popover'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, SkeletonRows } from '../../components/ui'
-import { listSegments, listTeam, pasteSchedule, removeSegment, restoreSegment, saveSegment, saveTeamBriefing } from '../../data/api'
+import { getEventVenue, getVenue, listSegments, listTeam, pasteSchedule, removeSegment, restoreSegment, saveSegment, saveTeamBriefing } from '../../data/api'
 import type { WorkspaceSummary } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type SegmentRecord } from '../../data/types'
@@ -534,6 +534,10 @@ function DownloadPdf({ workspace, event, all, members, current, showDates }: {
   const [error, setError] = useState<string | null>(null)
   const myName = members.find((member) => member.id === workspace.membershipId)?.displayName || workspace.displayName || 'you'
   const people = members.filter((member) => member.id !== workspace.membershipId)
+  // Loaded ahead so the download itself sends nothing to the backend.
+  const eventVenue = useQuery({ queryKey: ['event-venue', workspace.id, event.id], queryFn: () => getEventVenue(workspace.id, event.id) })
+  const venueId = eventVenue.data?.venueId ?? null
+  const venue = useQuery({ queryKey: ['venue', workspace.id, venueId], queryFn: () => getVenue(workspace.id, venueId!), enabled: Boolean(venueId) })
 
   async function download() {
     setBusy(true)
@@ -541,7 +545,7 @@ function DownloadPdf({ workspace, event, all, members, current, showDates }: {
     try {
       const whoLabel = choice === 'everyone' ? 'Everyone' : choice === 'mine' ? `Mine: ${myName}` : people.find((member) => member.id === choice)?.displayName ?? 'Person'
       const doc = buildRunOfShowDoc({
-        event, items: filterSchedule(all, choice, workspace.membershipId), members, whoLabel, showDates, generatedAt: new Date(),
+        event, venue: venueId ? venue.data ?? null : null, items: filterSchedule(all, choice, workspace.membershipId), members, whoLabel, showDates, generatedAt: new Date(),
       })
       await downloadRunOfShowPdf(doc, pdfFileName(event.title, whoLabel))
       setOpen(false)

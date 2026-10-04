@@ -72,6 +72,18 @@ describe('buildRunOfShowDoc', () => {
     expect(all).not.toContain('Item 2')
   })
 
+  it('heads the page with the linked venue and adds its day-of notes after the briefing', async () => {
+    const venue = { name: 'Kimmel 905', address: '60 Washington Sq S', accessibility: 'Ramp on 4th St', equipment: '', restrictions: '', notes: 'Projector needs HDMI.' }
+    const doc = buildRunOfShowDoc(input({ venue, items: [item(0)] }))
+    const all = texts(doc.content).join('\n')
+    expect(all).toContain('Kimmel 905\n60 Washington Sq S')
+    expect(all).not.toContain('East lobby')
+    expect(all).toContain('Venue notes\nAccess: \nRamp on 4th St\nNotes: \nProjector needs HDMI.')
+    expect(all.indexOf('Pick up a badge.')).toBeLessThan(all.indexOf('Venue notes'))
+    expect(texts(buildRunOfShowDoc(input({ venue: { ...venue, accessibility: '', notes: '' } })).content).join('\n')).not.toContain('Venue notes')
+    expect((await render(doc)).buffer.length).toBeGreaterThan(0)
+  })
+
   it('puts the title, filter, page count, and time generated in every footer', () => {
     const doc = buildRunOfShowDoc(input({ whoLabel: 'Mine: Sam' }))
     const footer = (doc.footer as (page: number, pages: number) => { text: string })(2, 3)

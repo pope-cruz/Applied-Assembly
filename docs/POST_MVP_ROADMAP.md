@@ -49,6 +49,11 @@ Create workspace-scoped venues with capacity, location, cost, accessibility, equ
 
 **Comparison slice (step complete):** The venue list filters and sorts venues and shows their past use. Organizers and members can compare two to four venues side by side. From an event, Find a venue checks capacity against an expected headcount, the request-by date from each venue's lead time, and other events already linked at the same time, and keeps unsuitable venues listed with the reason (`0060_venue_comparison.sql`).
 
+**Folded into the event (2026-10-04):** For student orgs a venue matters at two moments: the booking deadline weeks ahead, and what the team needs to know on the day and next time. Venues no longer have a sidebar tab or their own list, compare, booking tracker, or request preparation screens; the data and RPCs stay, and assistants still read venues.
+- The event's venue picker lists the workspace's venues and can add a new one, which is linked straight away. Once linked, the event shows the venue's type, capacity, address, request-by date, past use, and day-of notes (access, equipment, restrictions, notes), and warns when past attendance there exceeded its capacity, another event holds it at the same time, or the request-by date has passed.
+- A venue with days of notice to book adds a to-do, “Request <venue>”, due that many days before the event's local day and assigned to the event lead (`0067_venue_request_todos.sql`). It is an ordinary to-do on Home and under Mine. Moving the event or changing the notice moves an open request. Switching venues replaces it; a done one stays. A removed one isn't added back. Duplicate event keeps an active venue, and the copy gets its own request.
+- The run-of-show PDF names the venue and its address and lists its day-of notes after the team briefing.
+
 ### 4. Expose a scoped MCP planning surface
 
 After the core objects and permission policy settle, expose read-only event, task, run-of-show, venue, link, template/previous-event, and authorized attendance-summary resources. Then allow creation of a **draft** event plan, with assumptions and a reviewable change summary in Brie. Any assignment, contact, booking, or publication requires explicit organizer review; all assistant actions use workspace permission checks and an audit entry. Do not expose attendee contact data by default.

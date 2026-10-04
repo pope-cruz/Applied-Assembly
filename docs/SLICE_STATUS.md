@@ -1,5 +1,11 @@
 # Slice completion ledger
 
+## Venues folded into the event — 2026-10-04
+
+The Venues tab and its list, compare, booking tracker, and request preparation screens are gone; venues now live on the event. Picking a venue that needs notice adds a “Request <venue>” to-do dated from its lead time and assigned to the event lead, which then shows on Home like any other to-do. The event shows what the team knows about the room and warns about capacity, overlapping events, and missed request dates. The run-of-show PDF carries the venue's address and day-of notes. `0067_venue_request_todos.sql` adds `tasks.request_venue_id` and the triggers that keep the request in step with the event and venue; Duplicate event now keeps an active venue. Old `/venues` and `/venues/compare` links go to Events. See [the roadmap](POST_MVP_ROADMAP.md#3-add-a-workspace-venue-directory-and-booking-tracker) for the rules.
+
+Verification: 13 new database checks (`supabase/tests/venue_request_todos.sql`), updated venue and PDF unit tests, the MCP founder-dinner scenario (now expecting the venue request to-do), and a local browser pass.
+
 ## PR verification — 2026-10-04
 
 [PR #30](https://github.com/pope-cruz/brie/pull/30) at `b8db4de` passes all four [CI jobs](https://github.com/pope-cruz/brie/actions/runs/37226356647), including database/reliability checks, 18 public browser tests, 25 Chromium release tests, 21 WebKit release tests, 11 MCP tests, and separate-instance Auth/Storage recovery. Refreshed local lint, all 340 unit tests, and the production build also pass, with existing lint/build warnings. See [DEPLOYMENT.md](DEPLOYMENT.md#pr-verification--2026-10-04) for scope and [open release items](DEPLOYMENT.md#open-release-items) for remaining external acceptance. Production deployment of these changes remains unverified.

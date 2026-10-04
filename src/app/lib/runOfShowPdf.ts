@@ -1,12 +1,15 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces'
-import type { EventRecord, SegmentRecord } from '../data/types'
+import type { EventRecord, SegmentRecord, Venue } from '../data/types'
 import { eventDateLabel, eventTimeLabel, peopleLabel, rowTimeLabel } from './scheduleView'
 import { timeZoneLabel } from './timezone'
+import { venueDayOfNotes } from './venueFit'
 
 type MemberName = { id: string; displayName: string }
 
 export type RunOfShowPdfInput = {
   event: Pick<EventRecord, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'location' | 'teamBriefing'>
+  /** The linked venue, if any: its name and address head the page and its day-of notes follow the briefing. */
+  venue?: Pick<Venue, 'name' | 'address' | 'accessibility' | 'equipment' | 'restrictions' | 'notes'> | null
   /** Already filtered and in time order, exactly as the list shows them. */
   items: SegmentRecord[]
   members: MemberName[]
@@ -31,7 +34,14 @@ function generatedLabel(at: Date, timezone: string) {
 }
 
 export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinitions {
-  const { event, items, members, whoLabel, showDates, generatedAt } = input
+  const { event, venue, items, members, whoLabel, showDates, generatedAt } = input
+  const venueLines = venue ? [venue.name, venue.address || event.location].filter(Boolean) : [event.location || 'Venue not set']
+  const venueNotes: Content[] = venue && venueDayOfNotes(venue).length ? [
+    { text: 'Venue notes', bold: true, fontSize: 11, margin: [0, 0, 0, 4] },
+    ...venueDayOfNotes(venue).map(([label, text], index, all): Content => ({
+      text: [{ text: `${label}: `, bold: true }, text], margin: [0, 0, 0, index === all.length - 1 ? 16 : 3],
+    })),
+  ] : []
   const zone = timeZoneLabel(event.timezone, event.startsAt).split(' · ').at(-1)
   const footerText = (page: number, pages: number) =>
     `${event.title} · ${whoLabel} · page ${page} of ${pages} · generated ${generatedLabel(generatedAt, event.timezone)}`
@@ -77,7 +87,7 @@ export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinition
       {
         columns: [
           { width: '*', stack: [{ text: 'Date', fontSize: 8, color: MUTED }, `${eventDateLabel(event)} · ${eventTimeLabel(event)}`] },
-          { width: '*', stack: [{ text: 'Venue', fontSize: 8, color: MUTED }, event.location || 'Venue not set'] },
+          { width: '*', stack: [{ text: 'Venue', fontSize: 8, color: MUTED }, ...venueLines] },
           { width: '*', stack: [{ text: 'Timezone', fontSize: 8, color: MUTED }, `${event.timezone} · ${zone}`] },
         ],
         columnGap: 16,
@@ -85,6 +95,7 @@ export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinition
       },
       { text: 'Team briefing', bold: true, fontSize: 11, margin: [0, 0, 0, 4] },
       { text: event.teamBriefing || 'No team briefing added.', color: event.teamBriefing ? INK : MUTED, margin: [0, 0, 0, 16] },
+      ...venueNotes,
       ...list,
     ],
   }
