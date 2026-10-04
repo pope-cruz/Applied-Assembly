@@ -1,8 +1,8 @@
 # Post-MVP roadmap: attendance, venues, and planning access
 
-Audited against the repository on 2026-09-26. This document extends [PRODUCT.md](../PRODUCT.md) and [MVP.md](../MVP.md); the latter remains the record of the original release scope.
+Baseline audited against the repository on 2026-09-26. The progress entries below and [SLICE_STATUS.md](SLICE_STATUS.md) record subsequent implementation, including mixed imports, history, venues, draft plans, event attachments, and assistant browser sign-in. The [October 2 production verification](DEPLOYMENT.md#production-verification--2026-10-02) records what was observed live. This document extends [PRODUCT.md](../PRODUCT.md) and [MVP.md](../MVP.md); the latter remains the record of the original release scope.
 
-## Current state
+## Baseline as of 2026-09-26
 
 | Area | Shipped foundation | Gap against the roadmap |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ After the core objects and permission policy settle, expose read-only event, tas
 
 **Assistant access slice:** Owners and organizers create workspace-scoped assistant keys (read-only in the app for now). A key acts with its creator's current role and stops on removal, demotion, expiry, or revocation. Service-role-only `assistant_call` runs read tools through the app's own builders and logs every call; the Assistant access page shows keys and recent activity (`0062_assistant_access.sql`).
 
-**MCP server slice:** The `mcp` Edge Function serves the read tools over MCP Streamable HTTP. Tools cover the workspace, events (list and search), event plans, and venues. Every request is authorized in the database and logged, and a revoked key stops a connected assistant immediately. An integration suite drives it with the official MCP SDK client in CI. Production deployment is a maintainer step in DEPLOYMENT.md.
+**MCP server slice:** The `mcp` Edge Function serves the read tools over MCP Streamable HTTP. Tools cover the workspace, events (list and search), event plans, and venues. Every request is authorized in the database and logged, and a revoked key stops a connected assistant immediately. An integration suite drives it with the official MCP SDK client in CI. The hosted read/draft flow was [observed in production on October 2](DEPLOYMENT.md#production-verification--2026-10-02); DEPLOYMENT.md retains the runbook and remaining hosted acceptance checks.
 
 **Draft plans slice:** A `read_draft` key can propose a draft event plan with required assumptions and cited past events. Owners and organizers review it under Drafts, can adjust the title and times or drop items, and accept it as a Draft event (unassigned to-dos, schedule, briefing, venue link without booking) in one audited transaction (`0063_event_plan_drafts.sql`). Nothing enters the workspace before acceptance.
 
-**Step complete (2026-09-30):** `tests/mcp/founder-dinner.test.ts` runs the “done when” scenario through the official MCP SDK client: the draft lands in the correct workspace, cites the last two dinners, states its assumptions, and becomes a usable Draft event only when an organizer accepts it. `supabase/tests/assistant_surface.sql` and the MCP suite cover cross-workspace and member-role access across every tool. Production still needs the migrations and function deployment listed in DEPLOYMENT.md.
+**Step complete (2026-09-30):** `tests/mcp/founder-dinner.test.ts` runs the “done when” scenario through the official MCP SDK client: the draft lands in the correct workspace, cites the last two dinners, states its assumptions, and becomes a usable Draft event only when an organizer accepts it. `supabase/tests/assistant_surface.sql` and the MCP suite cover cross-workspace and member-role access across every tool. Deployment was pending at that implementation checkpoint. On October 2, migrations through `0065`, hosted OAuth hook/PKCE/refresh/revocation, read-only enforcement, Data API/Storage denial and production browser draft edit/drop/accept with citations were verified using fictional fixtures, which were then removed. The existing Claude connection and OpenAI pending proposal remain intact. Real inbox delivery and the other external release checks remain in DEPLOYMENT.md.
 
 ## First delivered slice in this pass
 

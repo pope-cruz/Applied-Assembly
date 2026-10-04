@@ -2,7 +2,24 @@
 
 This is a manual path for a **Vercel static frontend + managed Supabase** installation. Brie serves the public page at `/` and the organizing app at `/app`. The browser calls Supabase directly. The assistant MCP server and optional invitation email run as Supabase Edge Functions. `vercel.json` makes direct visits and reloads of `/app/...` routes serve the React app.
 
-No production project, domain, SMTP account, or deployment is configured by this repository. Record the actual project IDs, domains, owners, and backup policy in a private operator record, not in Git.
+Production is live at [brie.pope.dev](https://brie.pope.dev). Hosted project settings are managed separately from this repository. Keep credentials, owners, SMTP settings, and backup policy in a private operator record.
+
+## Production verification — 2026-10-02
+
+Verified the live installation at the final HTTPS origin with isolated fictional accounts, workspaces, drafts and files. All generated hosted fixtures and OAuth clients were removed afterward. Existing events, assistant connections and the pending OpenAI proposal were left intact. No frontend deployment or application migration was performed in this session.
+
+- Repository HEAD and `origin/main` were `e573372098b6550de07525c0ab0aa68cc1c5f90e`. GitHub reports a [successful Vercel deployment](https://vercel.com/pgc9002-3129s-projects/brie/61EgzLBCnZy3Kikhx82cgJgFip39) for that commit and three passing [CI jobs](https://github.com/pope-cruz/brie/actions/runs/37073594285). The uncommitted verification/focus-fix changes described below have not been deployed or run in hosted CI.
+- The homepage returned HTTP 200; direct `/app/...` routes loaded. The existing Claude connection read workspace/event plans and proposed drafts. The existing OpenAI proposal (13 to-dos, 9 schedule items, 6 assumptions, two citations) remained pending.
+- Linked hosted migration history matches the repository through `0065_assistant_oauth.sql`. The `mcp` function is version 4 and `send-invitation` is version 3, both with gateway `verify_jwt=false`. Auth uses `public.assistant_access_token_hook`; the dedicated `brie_assistant` database role is `NOLOGIN`. The private `event-files` bucket has a 25 MB limit.
+- Actual hosted OAuth registration, PKCE authorization-code exchange, hook-generated role/audience claims, MCP reads/drafts, read-only proposal denial, direct Data API and private Storage denial, refresh, and access/refresh denial after revocation passed. Discovery works; unauthenticated MCP requests return 401.
+- A fictional draft was proposed through MCP and reviewed in the production browser: title/date edits, dropped to-do/schedule items, acceptance, correct relative due dates, unassigned tasks, briefing, retained citations, accepted receipt, and assistant activity all passed.
+- Fictional accounts authenticated through hosted Auth; invitation creation/acceptance and workspace isolation passed. At 375px, a member read the event and opened a signed attachment with matching bytes; attendance/admin writes and outsider Storage access were denied.
+- **Production operations change:** enabled `pg_cron` and scheduled the active `brie-daily-import-cleanup` job at `15 3 * * *` (03:15 UTC daily), calling both `purge_expired_previews()` and `purge_expired_import_sources()`. This verification was not wholly read-only.
+- Hosted Auth configuration has six-digit OTP, confirmations enabled, the final origin as Site URL, and Resend SMTP on port 465. Browser sign-in used a generated test OTP through the real verification flow; no email was sent to fictional inboxes. This proves the hosted verification flow, not real inbox code/invitation delivery.
+
+Full local recovery now passes on distinct Supabase instances, including restored Auth identities, actual Mailpit code sign-in, application rows, separately backed-up Storage bytes, and member restrictions; see [OPERATIONS.md](OPERATIONS.md#backup-and-restore). The 5,000-row browser measurements are local only.
+
+Remaining external acceptance: real inbox code/invitation delivery, physical iPhone/Safari PDF behavior, 5,000-row timing on hosted staging, a durable off-host database and Storage backup destination/schedule, and the maintainer license/asset decision. No hosted staging project/branch was observed. The backup API reported no listed backup records and PITR disabled; that does not establish a durable recovery policy. The connected Vercel account could not independently confirm the custom-domain deployment assignment. See [LICENSING.md](LICENSING.md) for the dependency/font review and unresolved vineyard image provenance.
 
 ## Plan
 
@@ -34,10 +51,12 @@ supabase start
 supabase db reset
 supabase test db
 npm run test:reliability
+npm run test:recovery
 npm run test:e2e:release
+npm run test:e2e:webkit
 ```
 
-The release browser suite requires Mailpit and may skip when the stack is unavailable. Confirm that it actually ran and passed. Finish the open acceptance work in [SLICE_STATUS.md](SLICE_STATUS.md), especially a full separate-instance restore with email-code sign-in, target-host import timing, and the license/asset decision. Do not mistake the local database-only restore rehearsal for a complete production recovery test.
+The release browser suite requires Mailpit and may skip when the stack is unavailable. Confirm that it actually ran and passed. Finish the open acceptance work in [SLICE_STATUS.md](SLICE_STATUS.md), especially real inbox delivery, target-host import timing, durable production backups, and the license/asset decision. The full local separate-instance rehearsal passes; it does not prove the production backup destination or remote SMTP.
 
 ## 2. Create the Supabase project and apply the schema
 
@@ -138,17 +157,19 @@ Before inviting real users, run the [release demonstration](TESTING.md) on the d
 
 For later releases: back up production, apply and verify new migrations, deploy the matching frontend build, then repeat the focused sign-in and workflow checks. If a frontend deployment fails, use Vercel's deployment history to return to the previous build. A frontend rollback does not roll back database migrations, so keep migrations compatible with the previous build until the release is stable.
 
-## Catching production up (as of 2026-09-30)
+## Historical production backlog — 2026-09-30
 
-On 2026-09-30 the hosted project had migrations only through `0025`, while the repository had `0026`–`0063` (attendance export and mixed imports, attendance history, venues, venue comparison, planning contract, assistant keys, and draft plans). If Vercel deploys `main`, screens that call the newer RPCs fail until the schema catches up. Order matters, because a frontend rollback does not undo migrations:
+On 2026-09-30 the hosted project was recorded as having migrations only through `0025`, while the repository had `0026`–`0063` (attendance export and mixed imports, attendance history, venues, venue comparison, planning contract, assistant keys, and draft plans). The linked migration list was not inspected during that September session. This historical snapshot is superseded by the [October 2 production verification](#production-verification--2026-10-02), which inspected linked history through `0065` and verified the hosted Claude read/draft flow. Do not treat the old pending set as the current backlog.
+
+For any remaining backend or deployment work, first inspect the current state. Order matters, because a frontend rollback does not undo migrations:
 
 1. Back up production. Then run `supabase migration list --linked` and confirm the pending set against the current repository, now through `0065`.
-2. `supabase db push`, then run `supabase migration list --linked` again.
+2. If migrations are pending, review the dry run before `supabase db push`, then run `supabase migration list --linked` again.
 3. Add `select public.purge_expired_import_sources();` to the daily cron job (section 5) if it isn't there yet.
-4. Follow the **Assistant (MCP) server** setup above to configure the token hook, OAuth server and public endpoint, then deploy the function with `--no-verify-jwt`.
-5. Deploy or promote the matching frontend. Then, with fictional data, sign in, open Venues, Drafts, and Assistant access, create and revoke a key, and check that a revoked key gets 401.
+4. Verify the **Assistant (MCP) server** settings above against the hosted configuration. Update settings or deploy the function with `--no-verify-jwt` only when required by a reviewed change.
+5. Deploy or promote the matching frontend if a release is pending. Then, with fictional data, complete the remaining sign-in and permission checks, including revoking a test key and confirming it gets 401.
 
-Migration `0064_event_attachments.sql` (event files and links) also creates the private Storage bucket `event-files` (25 MB per file) and its two `storage.objects` policies. Push it with the others. Afterward, confirm under Storage in the dashboard that the bucket exists and is not public, then upload a fictional file on an event and open it as a member.
+Migration `0064_event_attachments.sql` (event files and links) also creates the private Storage bucket `event-files` (25 MB per file) and its two `storage.objects` policies. Verify its migration record and confirm under Storage in the dashboard that the bucket exists and is not public, then upload a fictional file on a test event and open it as a member. Seeing the upload controls alone does not verify Storage enforcement.
 
 ## References
 

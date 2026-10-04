@@ -1,5 +1,13 @@
 # Slice completion ledger
 
+## Production verification — 2026-10-02
+
+Production at [brie.pope.dev](https://brie.pope.dev) is verified against `main` (`e573372`), with migrations through `0065`, the hosted OAuth hook, PKCE, dedicated role claims, read-only draft denial, refresh/revocation, and direct Data API/private Storage isolation. A fictional production draft passed browser edit/drop/accept, relative due dates, citations, receipt and activity checks. Hosted invitation acceptance and 375px member attachment access/isolation passed. All generated hosted fixtures were removed; existing events and pending proposals were left intact.
+
+The operator enabled the daily `brie-daily-import-cleanup` cron at 03:15 UTC. Full local recovery now passes on separate Supabase instances with actual restored-user Mailpit sign-in and separately restored file bytes. Added repeatable browser draft/5,000-row checks, WebKit coverage, and recovery CI. Follow-up keyboard checks found and fixed focus return from Invite, event details, and phone task panels, including the Safari mobile-menu opener. These repository changes remain uncommitted and undeployed.
+
+Remaining external checks: real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable off-host database/Storage backups, and maintainer license/vineyard image provenance. Evidence and limits are in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02), [DATA_RELIABILITY.md](DATA_RELIABILITY.md), and [LICENSING.md](LICENSING.md). Historical entries below retain their original scope and counts.
+
 ## Event files and links — 2026-10-02
 
 Organizers can attach files and links to an event, so partnership docs, slides, orders, and receipts no longer go in the team briefing. **Files & links** sits under the event header:
@@ -28,13 +36,14 @@ Verification:
 - 455 database checks pass (12 new), and all 71 reliability assertions pass.
 - 10 MCP integration tests pass (1 new scenario).
 
-**Maintainer actions before production use**, all listed in DEPLOYMENT.md under “Catching production up”:
+**Historical maintainer actions recorded on 2026-09-30**, now superseded by the [October 2 production observations](DEPLOYMENT.md#production-verification--2026-10-02):
+
 1. Back up production and push migrations `0026`–`0063`; the hosted project stopped at `0025` on 2026-09-30.
 2. Deploy the `mcp` function with `--no-verify-jwt`.
 3. Optionally set `APP_ORIGIN` on the function.
 4. Deploy the matching frontend.
 
-None of these were performed in this session.
+None of these were performed during that implementation session. The frontend and MCP read/draft flow were subsequently observed in production; inspect current linked migration history before treating the old list as pending work.
 
 ## Draft event plans — 2026-09-30
 
@@ -100,20 +109,20 @@ Post-MVP attendance, venue, and MCP priorities are in [POST_MVP_ROADMAP.md](POST
 
 | Slice | State | Notes |
 | --- | --- | --- |
-| 01 Sign-in and workspace | Implemented; broader acceptance pending | `create_workspace`, `/app` shell, empty Events |
-| 02 Invite and switch | Implemented; broader acceptance pending | Invitation RPCs, accept route, switcher |
-| 03 Create event | Implemented; broader acceptance pending | `create_event`, list filters/search |
-| 04 Edit / archive / restore | Implemented; broader acceptance pending | Versioned updates and audit entries |
-| 05 Assign and complete tasks | Implemented; broader acceptance pending | `save_task`, `set_task_status` |
-| 06 Workspace tasks and recover | Implemented; broader acceptance pending | Soft-delete and restore |
-| 07 Run of show | Implemented; broader acceptance pending | Segment RPCs and warnings |
-| 08 CSV preview | Implemented; broader acceptance pending | `prepare_attendance_import` |
-| 09 Commit attendance | Implemented; broader acceptance pending | Idempotent commit and receipts |
-| 10 Revert import | Implemented; broader acceptance pending | Overlapping-batch reversion |
-| 11 Attendance history | Implemented; broader acceptance pending | History and person detail queries |
-| 12 Duplicate event | Implemented; broader acceptance pending | Plan copy, no attendance |
-| 13 Workspace admin | Implemented; broader acceptance pending | Settings, roles, transfer |
-| 14 Release hardening | In progress | Docs, unit tests, sample CSV, automated public-surface and release-demo browser suites; separate-stack restore, production auth and license still open |
+| 01 Sign-in and workspace | Local browser + hosted sign-in verified | Workspace creation/reload; hosted inbox delivery remains |
+| 02 Invite and switch | Local browser + hosted invitation acceptance verified | Mismatch/replay/revocation and isolated workspaces; real invitation email delivery remains |
+| 03 Create event | Local browser verified | Validation, creation and reload; hosted draft acceptance creates a real event |
+| 04 Edit / archive / restore | Local browser + database verified | Version conflicts, audit entries and archive/restore |
+| 05 Assign and complete tasks | Local desktop/phone browser verified | Assignment, member completion and persisted status |
+| 06 Workspace tasks and recover | Local browser + database verified | Task recovery, removed-member attribution and recoverable backend failure |
+| 07 Run of show | Local Chromium/WebKit browser verified | Shared people, shifts, Home schedule and PDF downloads; physical iPhone PDF check remains |
+| 08 CSV preview | Local browser + capacity verified | Mixed-status mapping and 5,000-row previews; hosted capacity remains |
+| 09 Commit attendance | Local browser + reliability verified | Idempotent receipts, repeated 5,000-row imports and transaction rollback |
+| 10 Revert import | Local browser + reliability verified | Overlapping evidence, reversion, CSV and restored reverted receipts |
+| 11 Attendance history | Local browser + database verified | Distinct event history, person queries and member privacy |
+| 12 Duplicate event | Local browser + database verified | Clean Draft, reset assignments and shifted schedule |
+| 13 Workspace admin | Local browser + database verified | Settings, ownership transfer and role changes across open sessions |
+| 14 Release hardening | External acceptance remains | Hosted auth/security/drafts/files and full local separate-instance recovery pass; real inbox delivery, physical-device PDF, hosted capacity, durable backup policy and license/assets remain |
 
 ## Verification on 2026-09-12
 
@@ -241,4 +250,4 @@ Added `/app/connect-assistant` using Supabase's native OAuth server. Cloud assis
 
 Migration 0065 binds OAuth tokens to an immutable workspace connection, checks current membership on every use and refresh, assigns a dedicated database role and MCP audience, and blocks direct Data API use. Reconnecting replaces the previous workspace connection without reviving old JWTs. Supabase owns PKCE, codes and refresh; Brie reuses the existing assistant tools and activity log.
 
-Local verification: 340 app tests, 498 database permission checks, and 11 MCP integration tests pass. The new integration scenario uses native registration, an authorization-code exchange, official SDK discovery/tools, refresh, direct Data API denial, and immediate revocation. Email-code sign-in and approval pass in real browsers at 1440px and 320px, with no horizontal overflow or page errors; all 18 public-page regression checks also pass. Build, lint and function type check pass. Hosted OAuth/Hook settings and deployment remain the explicit steps in DEPLOYMENT.md; no production deployment was performed.
+Local verification: 340 app tests, 498 database permission checks, and 11 MCP integration tests pass. The new integration scenario uses native registration, an authorization-code exchange, official SDK discovery/tools, refresh, direct Data API denial, and immediate revocation. Email-code sign-in and approval pass in real browsers at 1440px and 320px, with no horizontal overflow or page errors; all 18 public-page regression checks also pass. Build, lint and function type check pass. No production deployment was performed during this implementation pass. The hosted browser-sign-in connection and Claude read/draft flow were subsequently observed in the [production verification](DEPLOYMENT.md#production-verification--2026-10-02); hosted hook configuration, dedicated claims, direct Data API/Storage denial, refresh and revocation were independently verified in that session.

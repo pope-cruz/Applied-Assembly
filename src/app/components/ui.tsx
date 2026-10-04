@@ -5,7 +5,7 @@ import {
   isValidElement,
   useId,
   useRef,
-  type ButtonHTMLAttributes,
+  type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from 'react'
@@ -17,7 +17,7 @@ export function Button({
   children,
   className = '',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentProps<'button'> & {
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger'
   busy?: boolean
   busyLabel?: string
@@ -193,4 +193,3 @@ export function ErrorRetry({ message, onRetry }: { message: string; onRetry: () 
     </div>
   )
 }
-

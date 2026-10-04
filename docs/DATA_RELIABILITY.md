@@ -20,6 +20,15 @@ Separate PostgreSQL connections hold the first writer's transaction open after i
 
 CI runs this harness after the normal migration/database test job. The harness itself also runs all pgTAP files against its migration replay. A failure in either SQL assertions or concurrent assertions fails the job.
 
+## Current evidence — 2026-10-02
+
+- 498 pgTAP checks in 24 files and 73 additional reliability assertions pass against migrations through `0065`.
+- Local 5,000-row RPC measurements: new preview/commit 338/458 ms; overlapping preview/commit 461/315 ms.
+- The new `tests/e2e/import-capacity.spec.ts` uploads a generated fictional 5,000-row CSV through mapping, review, commit, then repeat import in a browser and verifies 5,000 distinct attendees. Browser click-to-confirmed review/receipt: new 325/326 ms; repeat 334/309 ms. These individual samples include the click, HTTP call and rendered confirmation, but exclude CSV upload/parsing and human review before clicking. They are not production or p95 figures.
+- `npm run test:recovery` passed on separate Supabase instances, with source-volume deletion before destination restore, fresh roles/services, all application/Auth rows, actual restored-user Mailpit code sign-in, separately restored Storage bytes/hash and member permission checks. This complements the same-server database rehearsal; see [OPERATIONS.md](OPERATIONS.md#backup-and-restore).
+
+The older measurements below document the original optimization and are not the current suite count.
+
 ## Evidence — 2026-09-14
 
 Environment: local Colima/Docker, ARM64, PostgreSQL 15.8, 4 virtual CPUs and approximately 7.7 GiB available to the Docker VM. Timings include local Docker/psql process transport and JSON decoding, but exclude browser CSV parsing and remote HTTP/network latency. These are individual measurements, not p95 or production guarantees.
@@ -37,6 +46,6 @@ Verification: **125 pgTAP checks plus 39 additional reliability assertions** (th
 
 ## Limits and remaining release checks
 
-This is a database-level restore exercise into a separate database on the same PostgreSQL server. It does **not** prove fresh-server role provisioning, SMTP delivery, browser email-code sign-in, or recovery of a full Supabase deployment. Cluster roles already exist and are not part of the database dump. Complete the full-instance/sign-in exercise in [OPERATIONS.md](OPERATIONS.md) before release.
+The reliability Python harness alone restores on the same PostgreSQL server. The separate `test:recovery` harness now establishes fresh local roles/services, restored-user email-code sign-in via Mailpit and file-byte recovery. Neither proves remote SMTP or a durable production backup destination. The hosted backup API did not list recoverable backup records; an operator must establish and verify a database plus Storage backup schedule/destination.
 
-Capacity fixtures cover 5,000-row new and overlapping imports, not the entire 500-event/10,000-identity design envelope or concurrent workspace throughput. Re-measure on the intended host and through its HTTP/auth path. Full multi-account browser acceptance and production configuration remain separate release work.
+Capacity fixtures cover 5,000-row new and overlapping imports, not the entire 500-event/10,000-identity envelope or concurrent workspace throughput. Re-measure on hosted staging through its HTTP/auth path; no hosted staging instance was observed during this session. Hosted production security and browser acceptance evidence is in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02).

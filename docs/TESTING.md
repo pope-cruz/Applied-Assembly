@@ -46,12 +46,16 @@ Allow about 30–45 minutes. Use fictional accounts `owner@example.test`, `organ
 
 ## Automated browser suites
 
-Both suites use Playwright and start the Vite dev server themselves (`playwright.config.ts`). Install the browser once with `npx playwright install chromium`.
+The suites use Playwright and start the Vite dev server themselves (`playwright.config.ts`). Install browsers once with `npx playwright install chromium webkit`. Set the browser Supabase values as in SETUP.md. Use port 5199 for the full release suite: local Auth's `site_url` determines the assistant consent redirect. A separate dev-server port requires both `PORT` and `BRIE_BASE_URL`, a matching local Auth `site_url`, and a matching function `APP_ORIGIN`.
 
 - `npm run test:e2e:public` runs without the database: landing and sign-in at all five DESIGN.md viewports, 200% zoom, reduced motion, keyboard-only sign-in, focus and contrast, and unauthenticated routing.
 - `npm run test:e2e:release` automates sections 1–5 above, plus invitation recovery, ownership transfer, open-tab role changes, and paste/shared-person/shift/Home scheduling. It uses fresh fictional accounts (`brie-e2e-…@example.test`) so saved local work is never touched. It reads sign-in codes from Mailpit's API and skips itself locally when the stack is not running; CI fails instead of skipping. Each address can request one code per minute, so re-sign-in steps wait; a full run takes several minutes.
-- CI runs both browser suites against a full local Supabase stack on each pull request and main-branch push.
-- Failures leave traces and screenshots under `test-results/`. Open one with `npx playwright show-trace <trace.zip>`.
+- The release project also runs `assistant-connect.spec.ts`, `draft-review.spec.ts`, `import-capacity.spec.ts`, and `work-accessibility.spec.ts`. Draft review drives the official MCP SDK, browser edit/drop/accept, due dates/citations/receipt/activity and mobile member denial. Capacity uploads a fictional 5,000-row file twice and measures click-to-rendered confirmation timing plus distinct attendance.
+- `npm run test:e2e:webkit` repeats the 20-step collaboration demonstration and the Team/event accessibility check using Playwright WebKit, including mobile focus restoration, attachments and PDF download. This is automated WebKit coverage; still check PDF opening/sharing on a physical iPhone.
+- `work-accessibility.spec.ts` verifies the Invite focus trap and return, Team invitation role/submit, event details keyboard navigation/return, and task creation/reload plus mobile task edit/return. It checks 375×812, 1440×900, and 720×450 CSS viewports. The last is the layout equivalent of a 1440×900 browser at 200% zoom, covering reflow rather than native browser zoom or OS magnification. On macOS WebKit it uses Option-Tab to include buttons/links; other environments use Tab.
+- The draft tests need the local MCP function. Start it with `MCP_PUBLIC_URL=http://127.0.0.1:54321/functions/v1/mcp` and `APP_ORIGIN` matching the Vite origin in the function env file, then `supabase functions serve --env-file <file>`.
+- CI installs Chromium/WebKit and runs the browser projects and MCP suite against a full local Supabase stack on each pull request and main-branch push. A dedicated recovery job runs `npm run test:recovery`. These new CI changes have been verified locally; hosted CI has not yet run them.
+- Failures leave traces and screenshots under `test-results/`. Open one with `npx playwright show-trace <trace.zip>`. Vite excludes `.context/`, `test-results/`, and `playwright-report/` from its watcher: trace HTML snapshots previously caused page reloads during browser actions.
 
 ## Assistant (MCP) suite
 
@@ -60,8 +64,8 @@ Both suites use Playwright and start the Vite dev server themselves (`playwright
 ## Next implementation priorities
 
 1. Database permission tests cover invitation mismatch/expiry/replay/revocation, member task-only permissions, removed memberships, cross-workspace IDs, attendance privacy, overlapping imports, stale and expired previews, receipt recovery, and version conflicts (`supabase/tests/*.sql`, run in CI). `npm run test:reliability` additionally exercises genuinely overlapping sessions, mid-commit connection termination, late transaction failure, 5,000-row imports, and a disposable database restore. See [DATA_RELIABILITY.md](DATA_RELIABILITY.md) for measured evidence and limits.
-2. Browser suites now cover the multi-account demonstration, public viewports, invitation recovery, and ownership transition. Complete targeted mobile, keyboard, and 200% zoom checks on Team and event work screens before release.
-3. Before release, verify a full separate-stack setup/restore including owner email-code sign-in, production SMTP and redirect configuration, and capacity through the intended host's HTTP path. Migration replay, database-only restoration and local 5,000-row timing now pass in disposable databases. Complete the license decision. No deployment has been performed.
+2. Browser suites cover the multi-account demonstration, public viewports, invitation recovery, ownership transition, and targeted Team/event keyboard use at phone, desktop and 200% zoom-equivalent layout widths. Invite, event details, and mobile task panels now return focus to their opening control; removing a task returns to Add to-do when its edit button disappears.
+3. Full local separate-instance recovery now passes, including restored owner/member Mailpit sign-in and separately restored Storage bytes. Hosted OAuth/security/draft/file verification also passes. Remaining external acceptance is real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable production database/Storage backups, and the license/asset decision. See the [October 2 verification](DEPLOYMENT.md#production-verification--2026-10-02) for evidence and limits.
 
 ## Scheduling controls (shadcn)
 

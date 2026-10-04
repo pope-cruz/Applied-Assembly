@@ -35,6 +35,24 @@ jobs:
       # The harness replays migrations in its own databases; no reset of the stack.
       - run: python3 tests/reliability/run.py
 
+  recovery:
+    name: Separate-instance Auth and file recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: npm ci
+      # Own isolated source/destination stacks, including Mailpit and Storage.
+      # Deletes the source volume before restoring; never resets another stack.
+      - run: npm run test:recovery
+
   browser:
     name: Public and collaboration browser flows
     runs-on: ubuntu-latest
@@ -48,21 +66,20 @@ jobs:
         with:
           version: 2.117.0
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: supabase start
       - name: Configure the local browser client
         run: |
           status=$(supabase status -o json)
           echo "VITE_SUPABASE_URL=$(jq -r '.API_URL' <<< "$status")" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_ANON_KEY=$(jq -r '.ANON_KEY' <<< "$status")" >> "$GITHUB_ENV"
-      - run: npm run test:e2e:public
-      - run: npm run test:e2e:release
       # Brie's MCP server, driven by the official MCP SDK client. The server
       # and the tests share one step: a background process started in an
       # earlier step is stopped when that step ends.
-      - name: MCP server with the official SDK client
+      - name: Browser flows and MCP server with the official SDK client
         run: |
           echo "MCP_PUBLIC_URL=$VITE_SUPABASE_URL/functions/v1/mcp" > /tmp/brie-mcp.env
+          echo "APP_ORIGIN=http://127.0.0.1:5199" >> /tmp/brie-mcp.env
           supabase functions serve --env-file /tmp/brie-mcp.env > functions.log 2>&1 &
           for attempt in $(seq 1 60); do
             status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/functions/v1/mcp" -d '{}' || true)
@@ -70,6 +87,9 @@ jobs:
             grep -q "Serving functions on" functions.log && [ "$status" = "401" ] && break
             sleep 2
           done
+          npm run test:e2e:public
+          npm run test:e2e:release
+          npm run test:e2e:webkit
           npm run test:mcp || { cat functions.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: failure()

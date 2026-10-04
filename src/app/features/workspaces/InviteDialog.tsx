@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import type { RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { workspacePath } from '../../lib/paths'
@@ -7,20 +7,21 @@ import { InviteFields, InviteLink, useInvitation } from './InviteForm'
 export function InviteDialog({
   workspaceId,
   workspaceName,
+  returnFocus,
   onClose,
 }: {
   workspaceId: string
   workspaceName: string
+  returnFocus: RefObject<HTMLElement | null>
   onClose: () => void
 }) {
   const invitation = useInvitation(workspaceId)
-  const opener = useRef(document.activeElement as HTMLElement | null)
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => { if (!open && !invitation.busy) onClose() }}>
       <DialogPrimitive.Portal container={document.querySelector<HTMLElement>('.brie-app')}>
         <DialogPrimitive.Overlay className="app-dialog-backdrop" />
         <DialogPrimitive.Content className="app-dialog app-confirm-dialog"
-          onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus() }}
+          onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus() }}
           onEscapeKeyDown={(event) => { if (invitation.busy) event.preventDefault() }}>
           <DialogPrimitive.Title className="app-section-title">Invite to {workspaceName}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="app-lede" style={{ marginBottom: 16 }}>

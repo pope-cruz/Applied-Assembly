@@ -71,9 +71,20 @@ describe('browser sign-in OAuth with Supabase Auth', () => {
       expect(structured(await client.callTool({ name: 'get_workspace', arguments: {} })).id).toBe(workspace.data.workspace.id)
       const tools = await client.listTools()
       expect(tools.tools.map((tool) => tool.name)).not.toContain('create_event_plan_draft')
+      await expect(client.callTool({ name: 'create_event_plan_draft', arguments: {
+        title: 'Read-only denial probe', startsAt: '2026-11-12T19:00:00Z', endsAt: '2026-11-12T22:00:00Z', assumptions: ['Fictional security test'],
+      } })).rejects.toThrow('Unknown tool: create_event_plan_draft')
       const direct = await fetch(`${SERVER.origin}/rest/v1/rpc/list_my_workspaces`, { method: 'POST', headers: {
         apikey: status.ANON_KEY, Authorization: `Bearer ${tokens.access_token}`, 'Content-Type': 'application/json' }, body: '{}' })
       expect([401, 403]).toContain(direct.status)
+      const privateStorage = await fetch(`${SERVER.origin}/storage/v1/object/list/event-files`, {
+        method: 'POST', headers: { apikey: status.ANON_KEY, Authorization: `Bearer ${tokens.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: workspace.data.workspace.id, limit: 10 }),
+      })
+      const storageBody = await privateStorage.json()
+      // Storage may wrap a PostgreSQL role rejection in HTTP 400; it must never list files.
+      expect(privateStorage.ok).toBe(false)
+      expect(storageBody).not.toBeInstanceOf(Array)
       const refresh = await tokenRequest({ grant_type: 'refresh_token', client_id: registered.client_id, refresh_token: tokens.refresh_token })
       expect(refresh.status).toBe(200)
       const refreshed = await refresh.json()

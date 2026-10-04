@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Two suites share this file:
+// Three projects share this file:
 // - `public`: landing and sign-in surfaces. Needs only the Vite dev server.
 // - `release`: the multi-account release demonstration from docs/TESTING.md.
 //   Needs the local Supabase stack (API 54321, Mailpit 54324) from docs/SETUP.md.
+// - `webkit-release`: the collaboration demonstration in the Safari engine.
 const port = Number(process.env.PORT) || 5199
 const baseURL = process.env.BRIE_BASE_URL || `http://127.0.0.1:${port}`
 
@@ -37,8 +38,13 @@ export default defineConfig({
     },
     {
       name: 'release',
-      testMatch: /(release-demo|assistant-connect)\.spec\.ts/,
+      testMatch: /(release-demo|assistant-connect|draft-review|import-capacity|work-accessibility)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'webkit-release',
+      testMatch: /(release-demo|work-accessibility)\.spec\.ts/,
+      use: { ...devices['Desktop Safari'] },
     },
   ],
 })
