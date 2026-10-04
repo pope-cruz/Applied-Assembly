@@ -151,9 +151,6 @@ export function AppShell() {
         <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'events')}>
           Events
         </NavLink>
-        <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'venues')}>
-          Venues
-        </NavLink>
         {canManageEvents(role) ? (
           <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'drafts')}>
             Drafts

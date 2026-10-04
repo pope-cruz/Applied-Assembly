@@ -143,7 +143,8 @@ describe('Plan a 40-person founder dinner based on our last two dinners', () => 
     expect(plan.event.localDate).toBe('2026-11-12')
     expect(plan.venue?.name).toBe('Greenhouse Loft')
     expect(plan.todos.map((todo) => `${todo.title}:${todo.dueDate}:${todo.assigned}`)).toEqual([
-      'Invite founders:2026-10-23:false', 'Book caterer:2026-10-29:false', 'Print name cards:2026-11-10:false',
+      // The venue's 21-day lead time adds its request to-do.
+      'Request Greenhouse Loft:2026-10-22:false', 'Invite founders:2026-10-23:false', 'Book caterer:2026-10-29:false', 'Print name cards:2026-11-10:false',
     ])
     expect(plan.schedule.map((item) => `${item.minutesFromStart}+${item.durationMinutes} ${item.title}`)).toEqual(['0+30 Doors', '30+90 Dinner', '120+45 Lightning talks'])
     expect(plan.event.teamBriefing).toBe('Greet at the door.')

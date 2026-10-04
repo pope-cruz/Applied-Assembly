@@ -205,6 +205,12 @@ export function EventForm({
   function rememberSaved(saved: EventRecord) {
     queryClient.setQueryData(['event', workspaceId, saved.id], saved)
     void queryClient.invalidateQueries({ queryKey: ['events', workspaceId] })
+    // New dates move a venue's request-by date and its "Request …" to-do; the venue
+    // picker also needs the event's new version.
+    void queryClient.invalidateQueries({ queryKey: ['event-venue', workspaceId, saved.id] })
+    void queryClient.invalidateQueries({ queryKey: ['venues', workspaceId, 'event', saved.id] })
+    void queryClient.invalidateQueries({ queryKey: ['tasks', workspaceId, 'event', saved.id] })
+    void queryClient.invalidateQueries({ queryKey: ['home-tasks'] })
   }
 
   async function onSubmit(event: React.FormEvent) {

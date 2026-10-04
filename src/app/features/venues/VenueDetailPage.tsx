@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ErrorRetry } from '../../components/ui'
 import { archiveVenue, getVenue, restoreVenue } from '../../data/api'
@@ -6,12 +6,10 @@ import { toAppError } from '../../data/errors'
 import { canManageEvents } from '../../data/types'
 import { eventLocalDate } from '../../lib/timezone'
 import { useCurrentWorkspace } from '../workspaces/workspaceContext'
-import { VenueBookingStepsEditor } from './VenueBookingStepsEditor'
 
 export function VenueDetailPage() {
   const workspace = useCurrentWorkspace()
   const { venueId = '' } = useParams()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const venue = useQuery({ queryKey: ['venue', workspace.id, venueId], queryFn: () => getVenue(workspace.id, venueId) })
   const lifecycle = useMutation({
@@ -35,7 +33,7 @@ export function VenueDetailPage() {
   ]
   return (
     <div className="app-page">
-      <Link to={`/app/w/${workspace.id}/venues`}>Venues</Link>
+      <Link to={`/app/w/${workspace.id}/events`}>Events</Link>
       <div className="app-header-row">
         <div><h1 className="app-h1">{item.name}</h1><p className="app-meta">{item.venueType === 'nyu_room' ? 'NYU room' : 'Outside venue'}{item.removedAt ? ' · Archived' : ''}</p></div>
         {canManageEvents(workspace.role) ? <div className="app-toolbar">
@@ -49,7 +47,7 @@ export function VenueDetailPage() {
       </div>
       {lifecycle.isError ? <p className="app-error-text" role="alert">{toAppError(lifecycle.error).message}</p> : null}
       {facts.map(([label, value]) => value ? <p key={label}><strong>{label}:</strong> {value}</p> : null)}
-      <p><strong>Lead time:</strong> {item.leadTimeDays} days</p>
+      <p><strong>Days of notice to book:</strong> {item.leadTimeDays}</p>
       {item.bookingLink ? <p><a href={item.bookingLink} target="_blank" rel="noreferrer">Booking link</a></p> : null}
       <h2 className="app-section-title" style={{ marginTop: 24 }}>Past events</h2>
       {item.pastEvents.length === 0 ? <p className="app-meta">No past events linked to this venue.</p> : null}
@@ -58,8 +56,6 @@ export function VenueDetailPage() {
         {' · '}{eventLocalDate(event.startsAt, event.timezone)}
         {event.location ? ` · ${event.location}` : ''}
       </p>)}
-      <VenueBookingStepsEditor workspaceId={workspace.id} venueId={item.id} canEdit={canManageEvents(workspace.role) && !item.removedAt} />
-      <Button variant="quiet" onClick={() => navigate(`/app/w/${workspace.id}/venues`)}>Back to venues</Button>
     </div>
   )
 }

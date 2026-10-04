@@ -166,45 +166,6 @@ export type PlanDraftChanges = {
   scheduleIndexes?: number[]
 }
 
-export type VenueBookingStepTemplate = { title: string; offsetDays: number }
-export type VenueBookingSteps = { steps: VenueBookingStepTemplate[]; customized: boolean; version: number }
-export type EventBookingStep = VenueBookingStepTemplate & {
-  id: string
-  position: number
-  status: 'not_started' | 'in_progress' | 'blocked' | 'complete'
-  statusAt: string
-  version: number
-  deadline: string
-}
-export type EventBooking = {
-  id: string
-  eventId: string
-  venueId: string
-  venueName: string
-  venueMismatch: boolean
-  leadTimeDays: number
-  removedAt: string | null
-  version: number
-  steps: EventBookingStep[]
-  currentStatus: string
-  currentStepTitle: string | null
-  nextDeadline: string | null
-}
-
-export type BookingRequestItemKey =
-  | 'event_details' | 'date_time' | 'attendance' | 'accessibility'
-  | 'equipment' | 'restrictions' | 'submit_request'
-export type BookingRequestCheck = { itemKey: BookingRequestItemKey; checkedAt: string | null; version: number }
-export type BookingLogEntry = {
-  id: string
-  entryType: 'reply' | 'quote' | 'hold' | 'confirmation'
-  occurredAt: string
-  notes: string
-  createdBy: string
-  removedAt: string | null
-  version: number
-}
-
 export type TaskRecord = {
   id: string
   workspaceId: string
