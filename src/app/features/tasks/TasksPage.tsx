@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
@@ -69,6 +69,8 @@ export function EventTasksPage() {
   const team = useQuery({ queryKey: ['team', workspace.id], queryFn: () => listTeam(workspace.id) })
   const members = (team.data?.members ?? []).filter((member) => !member.removedAt)
   const [sheet, setSheet] = useState<'new' | TaskRecord | null>(null)
+  const sheetReturnFocus = useRef<HTMLElement | null>(null)
+  const addTrigger = useRef<HTMLButtonElement | null>(null)
   const [undo, setUndo] = useState<TaskRecord | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const ctx: Ctx = { workspace, event, today, members }
@@ -110,6 +112,9 @@ export function EventTasksPage() {
     try {
       const result = await removeTask(workspace.id, task.id, version)
       setUndo(result)
+      // The edit trigger will disappear after refresh, even if it is still
+      // connected while the sheet closes over a slower connection.
+      if (sheet) sheetReturnFocus.current = addTrigger.current
       setSheet(null)
     } catch (caught) {
       setActionError(toAppError(caught).message)
@@ -138,7 +143,7 @@ export function EventTasksPage() {
     return inline
       ? <EditableRow key={task.id} ctx={ctx} task={task} startOpen={task.id === focusId} onSaved={saved} onRefresh={refresh} onRemove={remove} />
       : <ReadRow key={task.id} ctx={ctx} task={task} startOpen={task.id === focusId} archived={archived}
-          onOpen={manage ? () => setSheet(task) : undefined} onSaved={saved} onRefresh={refresh} />
+          onOpen={manage ? (trigger) => { sheetReturnFocus.current = trigger; setSheet(task) } : undefined} onSaved={saved} onRefresh={refresh} />
   }
 
   return (
@@ -148,7 +153,7 @@ export function EventTasksPage() {
           <button type="button" aria-pressed={!mine} onClick={() => setWho('everyone')}>Everyone</button>
           <button type="button" aria-pressed={mine} onClick={() => setWho('mine')}>Mine</button>
         </div>
-        {manage && narrow ? <Button autoFocus={focusBefore} onClick={() => setSheet('new')}>Add to-do</Button> : null}
+        {manage && narrow ? <Button ref={addTrigger} autoFocus={focusBefore} onClick={(click) => { sheetReturnFocus.current = click.currentTarget; setSheet('new') }}>Add to-do</Button> : null}
       </div>
 
       {undo ? (
@@ -196,6 +201,7 @@ export function EventTasksPage() {
 
       {sheet ? (
         <TaskSheet key={sheet === 'new' ? 'new' : sheet.id} ctx={ctx} task={sheet === 'new' ? null : sheet}
+          returnFocus={sheetReturnFocus} fallbackFocus={addTrigger}
           onClose={() => setSheet(null)} onSaved={(task) => { saved(task); setSheet(null) }} onRemove={remove} />
       ) : null}
     </div>
@@ -384,7 +390,7 @@ function ReadRow({ ctx, task, startOpen, archived, onOpen, onSaved, onRefresh }:
   task: TaskRecord
   startOpen: boolean
   archived: boolean
-  onOpen?: () => void
+  onOpen?: (trigger: HTMLButtonElement) => void
   onSaved: (task: TaskRecord) => void
   onRefresh: () => Promise<TaskRecord[] | undefined>
 }) {
@@ -397,7 +403,7 @@ function ReadRow({ ctx, task, startOpen, archived, onOpen, onSaved, onRefresh }:
       <div className="todo-read">
         {check.box}
         <div className="todo-read-body">
-          {onOpen ? <button type="button" className="todo-title-button" onClick={onOpen}><span className="sr-only">Edit </span>{task.title}</button>
+          {onOpen ? <button type="button" className="todo-title-button" onClick={(click) => onOpen(click.currentTarget)}><span className="sr-only">Edit </span>{task.title}</button>
             : task.notes ? <button type="button" className="todo-title-button" aria-expanded={notesOpen} aria-controls={notesId} onClick={() => setNotesOpen((value) => !value)}>{task.title}</button>
               : <span className="todo-title-text">{task.title}</span>}
           <span className="todo-meta">
@@ -551,9 +557,11 @@ function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task:
 }
 
 /** Phones: organizers edit a to-do in a full-screen sheet. */
-function TaskSheet({ ctx, task, onClose, onSaved, onRemove }: {
+function TaskSheet({ ctx, task, returnFocus, fallbackFocus, onClose, onSaved, onRemove }: {
   ctx: Ctx
   task: TaskRecord | null
+  returnFocus: RefObject<HTMLElement | null>
+  fallbackFocus: RefObject<HTMLElement | null>
   onClose: () => void
   onSaved: (task: TaskRecord) => void
   onRemove: (task: TaskRecord, version: number) => void
@@ -598,7 +606,12 @@ function TaskSheet({ ctx, task, onClose, onSaved, onRemove }: {
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) requestClose() }}>
-      <SheetContent className="app-task-sheet todo-sheet" showCloseButton={false} onInteractOutside={(event) => event.preventDefault()}>
+      <SheetContent className="app-task-sheet todo-sheet" showCloseButton={false} onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={(close) => {
+          // Removing a to-do also removes its edit button; return to Add in that case.
+          const target = returnFocus.current?.isConnected ? returnFocus.current : fallbackFocus.current
+          if (target) { close.preventDefault(); target.focus() }
+        }}>
         <SheetHeader>
           <div className="app-header-row">
             <SheetTitle>{task ? 'Edit to-do' : 'Add to-do'}</SheetTitle>

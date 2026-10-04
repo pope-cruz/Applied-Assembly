@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test'
 import { signIn, signOut, uniqueEmail } from './helpers/auth'
 import { mailpitReachable } from './helpers/mailpit'
 
@@ -79,12 +79,20 @@ async function addScheduleItem(page: Page, input: { title: string; start: string
   await expect(page.getByRole('button', { name: `Edit ${input.title}`, exact: true })).toBeVisible()
 }
 
-/** Downloads the run-of-show PDF for a choice and checks that making it sent nothing to the backend. */
+/** Checks the PDF bytes and that export sends no data beyond normal membership polling. */
 async function downloadPdf(page: Page, choice: { label: string } | { value: string }) {
   await page.getByRole('button', { name: 'Download PDF' }).click()
   await page.getByLabel('Download for').selectOption(choice)
   const backend: string[] = []
-  const record = (request: { url: () => string }) => { if (request.url().startsWith(SUPABASE_URL)) backend.push(request.url()) }
+  const record = (request: Request) => {
+    if (!request.url().startsWith(SUPABASE_URL)) return
+    // AppShell checks current membership every 15 seconds, also during export.
+    // Exempt only that exact request/body, never uploads or other RPCs.
+    if (request.url() === `${SUPABASE_URL}/rest/v1/rpc/get_workspace`
+      && request.method() === 'POST'
+      && JSON.stringify(request.postDataJSON()) === JSON.stringify({ p_workspace_id: state.workspaceId })) return
+    backend.push(request.url())
+  }
   page.on('request', record)
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download', exact: true }).click()])
   page.off('request', record)
@@ -476,7 +484,10 @@ test('8. organizer joins, can plan and manage attendance, but cannot administer 
   await expect(organizerPage.getByRole('button', { name: 'Edit details' })).toBeVisible()
 })
 
-test('9. organizer imports overlapping batches; totals reconcile and reversion keeps shared evidence', async () => {
+test('9. organizer imports overlapping batches; totals reconcile and reversion keeps shared evidence', async ({ browserName }) => {
+  // WebKit's input/download actions make this two-import, two-export flow longer.
+  // Keep the individual assertion limit while allowing the full sequence to finish.
+  if (browserName === 'webkit') test.setTimeout(180_000)
   const first = await importCsv(organizerPage, state.eventId, 'attendance-a.csv')
   expect(first).toContain('2 new')
   await expect(organizerPage.getByText('Active')).toBeVisible()
@@ -534,7 +545,10 @@ test('9. organizer imports overlapping batches; totals reconcile and reversion k
   await expect(memberPage.getByText('bo.qa@example.test')).toHaveCount(0)
 })
 
-test('10. duplicate makes a clean draft; cross-event history counts each event once', async () => {
+test('10. duplicate makes a clean draft; cross-event history counts each event once', async ({ browserName }) => {
+  // macOS WebKit dispatches these ten keyboard saves slowly; keep the same
+  // per-action assertions while allowing the full duplication/import flow to finish.
+  if (browserName === 'webkit') test.setTimeout(180_000)
   await organizerPage.goto(eventUrl())
   await organizerPage.getByRole('link', { name: 'Duplicate' }).click()
   await expect(organizerPage.getByLabel('Title', { exact: true })).toHaveValue('Welcome night copy')
@@ -555,7 +569,10 @@ test('10. duplicate makes a clean draft; cross-event history counts each event o
   const newTodo = organizerPage.getByLabel('New to-do', { exact: true })
   await newTodo.focus()
   for (let index = 1; index <= 10; index += 1) {
-    await organizerPage.keyboard.type(`Keyboard to-do ${index}`)
+    // WebKit's per-character protocol dispatch is slow on macOS. Text insertion
+    // still uses the focused input; Tab/Enter and focus restoration stay real keys.
+    if (browserName === 'webkit') await organizerPage.keyboard.insertText(`Keyboard to-do ${index}`)
+    else await organizerPage.keyboard.type(`Keyboard to-do ${index}`)
     if (index === 1) {
       await organizerPage.keyboard.press('Tab')
       await organizerPage.keyboard.type('10/19')

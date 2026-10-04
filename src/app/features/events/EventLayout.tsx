@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getEvent } from '../../data/api'
@@ -17,6 +18,7 @@ export function EventLayout() {
   const { eventId = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const detailsTrigger = useRef<HTMLButtonElement | null>(null)
   const event = useQuery({
     queryKey: ['event', workspace.id, eventId],
     queryFn: () => getEvent(workspace.id, eventId),
@@ -72,7 +74,7 @@ export function EventLayout() {
           {manage && !subpage ? (
             <div className="app-toolbar">
               <Link className="app-btn app-btn-quiet" to={`${base}/duplicate`}>Duplicate</Link>
-              <button type="button" className="app-btn app-btn-secondary" onClick={() => setDetails(true)}>Edit details</button>
+              <button ref={detailsTrigger} type="button" className="app-btn app-btn-secondary" onClick={() => setDetails(true)}>Edit details</button>
             </div>
           ) : null}
         </div>
@@ -92,7 +94,7 @@ export function EventLayout() {
         {event.data.status === 'canceled' ? <div className="app-banner">This event is canceled. Previously recorded attendance stays in history.</div> : null}
       </header>
       <Outlet context={{ workspace, event: event.data }} />
-      {detailsOpen ? <DetailsPanel workspace={workspace} event={event.data} onClose={() => setDetails(false)} /> : null}
+      {detailsOpen ? <DetailsPanel workspace={workspace} event={event.data} returnFocus={detailsTrigger} onClose={() => setDetails(false)} /> : null}
     </div>
   )
 }

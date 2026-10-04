@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/shadcn/popover'
@@ -81,7 +81,7 @@ export function QuickCreateButton({ workspace, children = 'New event' }: { works
 }
 
 /** Edit details: a 400px side panel (full screen on phones) with every event field. */
-export function DetailsPanel({ workspace, event, onClose }: { workspace: WorkspaceSummary; event: EventRecord; onClose: () => void }) {
+export function DetailsPanel({ workspace, event, returnFocus, onClose }: { workspace: WorkspaceSummary; event: EventRecord; returnFocus?: RefObject<HTMLElement | null>; onClose: () => void }) {
   const guard = useGuardedClose(onClose)
   // Freeze what was opened, including its version: a background refetch must not turn a stale
   // edit into a silent overwrite of someone else's save.
@@ -91,6 +91,7 @@ export function DetailsPanel({ workspace, event, onClose }: { workspace: Workspa
   return (
     <Sheet open onOpenChange={(next) => { if (!next) guard.request() }}>
       <SheetContent className="app-task-sheet event-details-panel" showCloseButton={false}
+        onCloseAutoFocus={(close) => { if (returnFocus?.current) { close.preventDefault(); returnFocus.current.focus() } }}
         onEscapeKeyDown={(escape) => { escape.preventDefault(); guard.request() }} onInteractOutside={(outside) => outside.preventDefault()}>
         <SheetHeader>
           <div className="app-header-row">

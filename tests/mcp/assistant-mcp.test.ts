@@ -44,7 +44,7 @@ beforeAll(async () => {
       ('${ids.upcoming}', '${ids.workspaceA}', 'Welcome night', '', now() + interval '20 days', now() + interval '20 days' + interval '2 hours', 'America/New_York', null, 'planned', '${ids.ownerA}'),
       ('${ids.other}', '${ids.workspaceB}', 'Founder dinner elsewhere', '', now() - interval '30 days', now() - interval '30 days' + interval '2 hours', 'UTC', null, 'completed', '${ids.ownerB}');
     insert into public.tasks (workspace_id, event_id, title, due_date, created_by) values
-      ('${ids.workspaceA}', '${ids.spring}', 'Book caterer', (now() - interval '74 days')::date, '${ids.ownerA}');
+      ('${ids.workspaceA}', '${ids.spring}', 'Book caterer', ( (now() - interval '60 days') at time zone 'America/New_York')::date - 14, '${ids.ownerA}');
     insert into public.schedule_segments (workspace_id, event_id, title, starts_at, ends_at) values
       ('${ids.workspaceA}', '${ids.spring}', 'Doors', now() - interval '60 days', now() - interval '60 days' + interval '30 minutes');
   `)

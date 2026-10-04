@@ -28,6 +28,7 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const menuTrigger = useRef<HTMLElement | null>(null)
+  const inviteReturnFocus = useRef<HTMLElement | null>(null)
   const lastMembership = useRef<{ workspaceId: string; role: string } | null>(null)
   const workspace = useQuery({
     queryKey: ['workspace', workspaceId],
@@ -166,7 +167,12 @@ export function AppShell() {
       </nav>
       <div className="app-sidebar-footer">
         {canAdminWorkspace(role) ? (
-          <button className="app-nav-item" onClick={() => { setMenuOpen(false); setInviteOpen(true) }}>
+          <button className="app-nav-item" onClick={(event) => {
+            // The mobile invite button disappears when its navigation sheet closes.
+            inviteReturnFocus.current = menuOpen ? menuTrigger.current : event.currentTarget
+            setMenuOpen(false)
+            setInviteOpen(true)
+          }}>
             Invite teammate
           </button>
         ) : null}
@@ -196,7 +202,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      {inviteOpen ? <InviteDialog workspaceId={workspace.data.id} workspaceName={workspace.data.name} onClose={() => setInviteOpen(false)} /> : null}
+      {inviteOpen ? <InviteDialog workspaceId={workspace.data.id} workspaceName={workspace.data.name} returnFocus={inviteReturnFocus} onClose={() => setInviteOpen(false)} /> : null}
       {!menuOpen ? <aside className="app-sidebar">{nav}</aside> : null}
       {menuOpen ? <Sheet open onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="app-mobile-navigation" aria-describedby={undefined} showCloseButton={false}
@@ -210,7 +216,7 @@ export function AppShell() {
       </Sheet> : null}
       <div className="app-main">
         <div className="app-mobile-bar">
-          <Button variant="quiet" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={() => { menuTrigger.current = document.activeElement as HTMLElement; setMenuOpen(true) }}>
+          <Button variant="quiet" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={(event) => { menuTrigger.current = event.currentTarget; setMenuOpen(true) }}>
             Menu
           </Button>
           <strong>{workspace.data.name}</strong>

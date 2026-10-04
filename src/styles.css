@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Scan application sources only; generated browser traces also contain HTML. */
+@import "tailwindcss" source(".");
+@source "../index.html";
 @import "./app/shadcn.css";
 
 @theme {

@@ -11,9 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:reliability": "python3 tests/reliability/run.py",
+    "test:recovery": "node tests/reliability/recovery.mjs",
     "test:e2e": "playwright test",
     "test:e2e:public": "playwright test --project=public",
     "test:e2e:release": "playwright test --project=release",
+    "test:e2e:webkit": "playwright test --project=webkit-release",
     "test:mcp": "vitest run --config tests/mcp/vitest.config.ts"
   },
   "dependencies": {

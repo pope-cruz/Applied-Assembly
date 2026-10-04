@@ -28,13 +28,18 @@ Back up PostgreSQL daily. Verify a restore into a separate instance using fictio
 
 For the automated database-level rehearsal, start the local database and run `npm run test:reliability`. It backs up fictional fixtures with `pg_dump`, restores into a second empty database, compares every application row and fictional Auth account, and checks owner/member RPC permissions. It cleans up both disposable databases. See [DATA_RELIABILITY.md](DATA_RELIABILITY.md) for scope, measurements and failure cleanup.
 
-That rehearsal uses existing cluster roles on the same server. A full recovery must also provision the destination's Supabase roles/services/configuration, restore the Auth data, and exercise actual email-code sign-in. It is not complete merely because database contents match.
+For full local recovery, run `npm run test:recovery` with Node 24, Docker and Supabase CLI 2.117.0. It creates isolated source/destination stacks on ports 55321–55326 and 56321–56326. Both replay migrations and provision their own roles, Auth, Mailpit and Storage. It captures fictional application/Auth rows with `pg_dump` and file bytes separately, deletes the source volume, restores into the new destination, and signs in restored owner/member users with actual emailed Mailpit codes. It verifies every application row, tasks/schedule/attendance, a reverted import, the original file hash and member write restrictions. This passed again locally on October 3, 2026, including the final cleanup/error handling. The dedicated recovery job also passed for PR #30 at `b8db4de` in the [October 4 CI run](https://github.com/pope-cruz/brie/actions/runs/37226356647).
+
+The harness never accepts a production URL or resets the existing local stack. It removes only its generated stacks/volumes and workspace `.context/brie-recovery-*` scratch directory. After forced termination, inspect matching generated instance IDs before cleanup. If cleanup fails, it fails the run and preserves instance configuration. Its generated email-template mounts stay under the workspace because Colima may not mount macOS's system temporary directory.
+
+Storage-byte restoration uses an operator credential. Normal organizer uploads cannot overwrite a path already referenced by an attachment; restored members still read through their own authenticated permissions. Never put the operator key in the frontend. This rehearsal establishes local recovery capability, not the existence or durability of production backups or remote SMTP delivery.
 
 A restore check is complete when:
 
 - The restored database accepts the owner sign-in.
 - Event, task, schedule, and active attendance counts match the backup source.
 - A reverted import stays reverted.
+- Separately restored Storage bytes match the original hash and preserve member read/write restrictions.
 
 Event files (`0064_event_attachments.sql`) are stored in the Storage bucket `event-files`, not in PostgreSQL, so `pg_dump` and the reliability rehearsal back up their records but not their bytes. Back up the bucket separately (for example, with the S3-compatible endpoint) on the same schedule. Removing a file in the app only hides it so it can be restored; the bytes stay in the bucket.
 
@@ -42,7 +47,7 @@ Local migration 0016 was preceded by a custom-format PostgreSQL backup at `/tmp/
 
 ## Expired preview cleanup
 
-Schedule this daily:
+Production `brie-daily-import-cleanup` was enabled and verified active on October 2, 2026 with `15 3 * * *` (03:15 UTC daily). For another installation, schedule both calls daily:
 
 ```sql
 select public.purge_expired_previews();
@@ -67,7 +72,7 @@ To remove one person's kept original import rows in a workspace (for example, on
 Before publishing:
 
 - [ ] Confirm AGPL-3.0-only or another license with maintainers. Do not add a LICENSE file silently.
-- [ ] Audit dependency and vineyard asset licenses.
+- [ ] Resolve the vineyard image provenance and preserve dependency/font notices; see [LICENSING.md](LICENSING.md) for the October 2 audit.
 - [ ] Do not distribute Helvetica Neue font files.
 
 ## Release demonstration

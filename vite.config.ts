@@ -12,6 +12,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.PORT) || 5199,
     strictPort: true,
+    // Playwright traces contain HTML snapshots. Watching generated artifacts
+    // would reload every open test page while a user action is in progress.
+    watch: { ignored: ['**/.context/**', '**/test-results/**', '**/playwright-report/**'] },
   },
   test: {
     environment: 'node',
