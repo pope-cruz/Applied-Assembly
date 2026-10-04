@@ -64,20 +64,43 @@
 }
 
 .app-sidebar-brand {
-  min-height: 56px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 8px 12px;
+  gap: 8px;
+  padding-bottom: 16px;
 }
 
 .app-wordmark {
+  align-self: flex-start;
+  padding: 4px 8px;
   font-size: 16px;
   line-height: 24px;
   font-weight: 500;
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+/* Native select styled as a sidebar row so its text lines up with the nav. */
+.app-workspace-switcher {
+  appearance: none;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 28px 0 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23626262' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6.5 3-3 3 3M5 9.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 6px center;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 120ms var(--app-ease), background-color 120ms var(--app-ease);
+}
+
+.app-workspace-switcher:hover {
+  border-color: var(--app-control-border);
 }
 
 .app-nav {
@@ -117,6 +140,9 @@
 }
 
 .app-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding-top: 12px;
   border-top: 1px solid var(--app-border);
 }
@@ -593,12 +619,14 @@
   .app-select,
   .app-textarea,
   .app-nav-item,
-  .app-account-button {
+  .app-account-button,
+  .app-workspace-switcher {
     min-height: 44px;
   }
   .app-input,
   .app-select,
-  .app-textarea {
+  .app-textarea,
+  .app-workspace-switcher {
     font-size: 16px;
     line-height: 24px;
   }
