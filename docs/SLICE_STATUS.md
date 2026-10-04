@@ -1,12 +1,16 @@
 # Slice completion ledger
 
+## PR verification — 2026-10-04
+
+[PR #30](https://github.com/pope-cruz/brie/pull/30) at `b8db4de` passes all four [CI jobs](https://github.com/pope-cruz/brie/actions/runs/37226356647), including database/reliability checks, 18 public browser tests, 25 Chromium release tests, 21 WebKit release tests, 11 MCP tests, and separate-instance Auth/Storage recovery. Refreshed local lint, all 340 unit tests, and the production build also pass, with existing lint/build warnings. See [DEPLOYMENT.md](DEPLOYMENT.md#pr-verification--2026-10-04) for scope and [open release items](DEPLOYMENT.md#open-release-items) for remaining external acceptance. Production deployment of these changes remains unverified.
+
 ## Production verification — 2026-10-02
 
 Production at [brie.pope.dev](https://brie.pope.dev) is verified against `main` (`e573372`), with migrations through `0065`, the hosted OAuth hook, PKCE, dedicated role claims, read-only draft denial, refresh/revocation, and direct Data API/private Storage isolation. A fictional production draft passed browser edit/drop/accept, relative due dates, citations, receipt and activity checks. Hosted invitation acceptance and 375px member attachment access/isolation passed. All generated hosted fixtures were removed; existing events and pending proposals were left intact.
 
-The operator enabled the daily `brie-daily-import-cleanup` cron at 03:15 UTC. Full local recovery now passes on separate Supabase instances with actual restored-user Mailpit sign-in and separately restored file bytes. Added repeatable browser draft/5,000-row checks, WebKit coverage, and recovery CI. Follow-up keyboard checks found and fixed focus return from Invite, event details, and phone task panels, including the Safari mobile-menu opener. These repository changes remain uncommitted and undeployed.
+The operator enabled the daily `brie-daily-import-cleanup` cron at 03:15 UTC. Full local recovery now passes on separate Supabase instances with actual restored-user Mailpit sign-in and separately restored file bytes. Added repeatable browser draft/5,000-row checks, WebKit coverage, and recovery CI. Follow-up keyboard checks found and fixed focus return from Invite, event details, and phone task panels, including the Safari mobile-menu opener. These repository changes are committed in PR #30 and pass hosted CI; their production deployment remains unverified.
 
-Remaining external checks: real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable off-host database/Storage backups, and maintainer license/vineyard image provenance. Evidence and limits are in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02), [DATA_RELIABILITY.md](DATA_RELIABILITY.md), and [LICENSING.md](LICENSING.md). Historical entries below retain their original scope and counts.
+Remaining external checks are tracked in [DEPLOYMENT.md](DEPLOYMENT.md#open-release-items): real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable off-host database/Storage backups, maintainer license/vineyard image provenance, and production deployment of PR #30. Evidence and limits are in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02), [DATA_RELIABILITY.md](DATA_RELIABILITY.md), and [LICENSING.md](LICENSING.md). Historical entries below retain their original scope and counts.
 
 ## Event files and links — 2026-10-02
 
@@ -115,14 +119,14 @@ Post-MVP attendance, venue, and MCP priorities are in [POST_MVP_ROADMAP.md](POST
 | 04 Edit / archive / restore | Local browser + database verified | Version conflicts, audit entries and archive/restore |
 | 05 Assign and complete tasks | Local desktop/phone browser verified | Assignment, member completion and persisted status |
 | 06 Workspace tasks and recover | Local browser + database verified | Task recovery, removed-member attribution and recoverable backend failure |
-| 07 Run of show | Local Chromium/WebKit browser verified | Shared people, shifts, Home schedule and PDF downloads; physical iPhone PDF check remains |
+| 07 Run of show | Local + CI Chromium/WebKit browser verified | Shared people, shifts, Home schedule and PDF downloads; October 4 CI passes; physical iPhone PDF check remains |
 | 08 CSV preview | Local browser + capacity verified | Mixed-status mapping and 5,000-row previews; hosted capacity remains |
 | 09 Commit attendance | Local browser + reliability verified | Idempotent receipts, repeated 5,000-row imports and transaction rollback |
 | 10 Revert import | Local browser + reliability verified | Overlapping evidence, reversion, CSV and restored reverted receipts |
 | 11 Attendance history | Local browser + database verified | Distinct event history, person queries and member privacy |
 | 12 Duplicate event | Local browser + database verified | Clean Draft, reset assignments and shifted schedule |
 | 13 Workspace admin | Local browser + database verified | Settings, ownership transfer and role changes across open sessions |
-| 14 Release hardening | External acceptance remains | Hosted auth/security/drafts/files and full local separate-instance recovery pass; real inbox delivery, physical-device PDF, hosted capacity, durable backup policy and license/assets remain |
+| 14 Release hardening | External acceptance remains | Hosted auth/security/drafts/files and local + CI separate-instance recovery pass; real inbox delivery, physical-device PDF, hosted capacity, durable backup policy and license/assets remain |
 
 ## Verification on 2026-09-12
 

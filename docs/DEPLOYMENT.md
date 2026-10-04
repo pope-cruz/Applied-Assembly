@@ -4,11 +4,34 @@ This is a manual path for a **Vercel static frontend + managed Supabase** instal
 
 Production is live at [brie.pope.dev](https://brie.pope.dev). Hosted project settings are managed separately from this repository. Keep credentials, owners, SMTP settings, and backup policy in a private operator record.
 
+## Open release items
+
+Updated 2026-10-04. Each item needs an operator, a maintainer or a physical device; none can be closed from the repository or CI alone. Check an item off here when its evidence is recorded, and link that evidence.
+
+- [ ] **Real inbox delivery.** Sign in with an address you can read, then send an invitation to it. Confirm that the code email and the invitation email both arrive, and that the invitation link opens `/app/invite/<token>` on the production host. Earlier production checks used intercepted codes. See [Invitation email](#invitation-email).
+- [ ] **Physical iPhone PDF.** On an iPhone in Safari, download a run-of-show PDF and an event attachment. Then open and share each one. Automated WebKit coverage passes but does not exercise the device viewer or share sheet.
+- [ ] **Hosted 5,000-row timing.** Create a hosted staging project (none was observed). Then import, commit and re-import the fictional 5,000-row file through its HTTP/Auth path. Record repeated timings and distinct attendance. Current figures are local single samples, not p95; see [DATA_RELIABILITY.md](DATA_RELIABILITY.md).
+- [ ] **Durable off-host backups.** Choose a database and Storage backup destination, schedule and retention. Then rehearse a restore from it into a separate project with real email-code sign-in. The backup API listed no records and PITR is disabled; see [OPERATIONS.md](OPERATIONS.md#backup-and-restore).
+- [ ] **License and assets.** Choose Brie's repository license. Record the source and permission for `src/assets/hero-landscape.jpg`, or replace it. Decide how to handle the missing exact-version notices for `fontkit@2.0.4`, `brotli@1.3.3`, `dfa@1.2.0` and `react-remove-scroll-bar@2.3.8`. See [LICENSING.md](LICENSING.md).
+- [ ] **Deploy PR #30 and accept it.** After review and merge, confirm the Vercel production deployment of the merged commit. Then repeat the focused production checks in [Operate and verify](#5-operate-and-verify), and independently confirm the `brie.pope.dev` custom-domain assignment. The connected Vercel account could not confirm it on October 2.
+
+Closed on 2026-10-04: hosted CI for PR #30 passed all four jobs, including the full WebKit suite. An earlier local WebKit workspace-creation timeout traced to host memory pressure rather than an app hang; see [TESTING.md](TESTING.md#automated-browser-suites).
+
+## PR verification — 2026-10-04
+
+Verified [PR #30](https://github.com/pope-cruz/brie/pull/30) at `b8db4ded14c20817098e839ee9c0ac7b378227c2`:
+
+- Refreshed local lint, unit tests (340 passed across 38 files), and production build. Lint retains 11 existing Fast Refresh warnings; the build retains bundle-size warnings.
+- All four jobs passed in the [October 4 CI run](https://github.com/pope-cruz/brie/actions/runs/37226356647): lint/unit/build; migrations, database tests and reliability; public/collaboration browser flows and MCP; and separate-instance Auth/file recovery. Browser results were 18 public, 25 Chromium release, and 21 WebKit release tests; all 11 MCP tests passed.
+- The CI recovery job restored fictional Auth/application rows, signed in restored users through Mailpit, and verified separately restored Storage bytes and member restrictions. These jobs use isolated local Supabase stacks on GitHub runners.
+
+Production deployment of this PR has not been independently verified. Remaining work is tracked in [Open release items](#open-release-items). The historical production checks below apply to `e573372`.
+
 ## Production verification — 2026-10-02
 
 Verified the live installation at the final HTTPS origin with isolated fictional accounts, workspaces, drafts and files. All generated hosted fixtures and OAuth clients were removed afterward. Existing events, assistant connections and the pending OpenAI proposal were left intact. No frontend deployment or application migration was performed in this session.
 
-- Repository HEAD and `origin/main` were `e573372098b6550de07525c0ab0aa68cc1c5f90e`. GitHub reports a [successful Vercel deployment](https://vercel.com/pgc9002-3129s-projects/brie/61EgzLBCnZy3Kikhx82cgJgFip39) for that commit and three passing [CI jobs](https://github.com/pope-cruz/brie/actions/runs/37073594285). The uncommitted verification/focus-fix changes described below have not been deployed or run in hosted CI.
+- Repository HEAD and `origin/main` were `e573372098b6550de07525c0ab0aa68cc1c5f90e`. GitHub reports a [successful Vercel deployment](https://vercel.com/pgc9002-3129s-projects/brie/61EgzLBCnZy3Kikhx82cgJgFip39) for that commit and three passing [CI jobs](https://github.com/pope-cruz/brie/actions/runs/37073594285). The verification/focus-fix changes described below are now committed in PR #30 and pass hosted CI; their production deployment remains unverified. See the [October 4 PR verification](#pr-verification--2026-10-04).
 - The homepage returned HTTP 200; direct `/app/...` routes loaded. The existing Claude connection read workspace/event plans and proposed drafts. The existing OpenAI proposal (13 to-dos, 9 schedule items, 6 assumptions, two citations) remained pending.
 - Linked hosted migration history matches the repository through `0065_assistant_oauth.sql`. The `mcp` function is version 4 and `send-invitation` is version 3, both with gateway `verify_jwt=false`. Auth uses `public.assistant_access_token_hook`; the dedicated `brie_assistant` database role is `NOLOGIN`. The private `event-files` bucket has a 25 MB limit.
 - Actual hosted OAuth registration, PKCE authorization-code exchange, hook-generated role/audience claims, MCP reads/drafts, read-only proposal denial, direct Data API and private Storage denial, refresh, and access/refresh denial after revocation passed. Discovery works; unauthenticated MCP requests return 401.
@@ -56,7 +79,7 @@ npm run test:e2e:release
 npm run test:e2e:webkit
 ```
 
-The release browser suite requires Mailpit and may skip when the stack is unavailable. Confirm that it actually ran and passed. Finish the open acceptance work in [SLICE_STATUS.md](SLICE_STATUS.md), especially real inbox delivery, target-host import timing, durable production backups, and the license/asset decision. The full local separate-instance rehearsal passes; it does not prove the production backup destination or remote SMTP.
+The release browser suite requires Mailpit and may skip when the stack is unavailable. Confirm that it actually ran and passed. Finish the [open release items](#open-release-items). The full local separate-instance rehearsal passes; it does not prove the production backup destination or remote SMTP.
 
 ## 2. Create the Supabase project and apply the schema
 
