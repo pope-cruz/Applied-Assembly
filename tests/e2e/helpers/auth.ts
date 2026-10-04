@@ -30,10 +30,13 @@ export async function signIn(page: Page, email: string, returnTo = '/app') {
 
 /** Signs out through the shell so the app clears its session and query caches. */
 export async function signOut(page: Page) {
+  // Phones have a Sign out button in the top bar; desktop signs out from the account menu.
   const signOutButton = page.getByRole('button', { name: 'Sign out' })
-  if (!(await signOutButton.isVisible())) {
-    await page.getByRole('button', { name: 'Menu' }).click()
+  if (await signOutButton.isVisible()) {
+    await signOutButton.click()
+  } else {
+    await page.getByRole('button', { name: /^Account:/ }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
   }
-  await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/app\/sign-in/)
 }

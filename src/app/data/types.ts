@@ -17,6 +17,14 @@ export type Workspace = {
   version: number
 }
 
+/** The signed-in person's name and photo; shared across every workspace they belong to. */
+export type MyProfile = {
+  displayName: string
+  avatarPath: string | null
+  email: string
+  version: number
+}
+
 export type Membership = {
   id: string
   workspaceId: string
