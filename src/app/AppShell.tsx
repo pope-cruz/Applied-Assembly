@@ -2,11 +2,13 @@ import { Sheet, SheetContent, SheetTitle } from './components/shadcn/sheet'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getWorkspace, listMyWorkspaces, type WorkspaceSummary } from './data/api'
+import { getMyProfile, getWorkspace, listMyWorkspaces, type WorkspaceSummary } from './data/api'
 import { toAppError } from './data/errors'
 import { canAdminWorkspace, canManageEvents, canSeeAttendance } from './data/types'
 import { useSession } from './features/auth/SessionProvider'
 import { InviteDialog } from './features/workspaces/InviteDialog'
+import { AccountMenu } from './features/profile/AccountMenu'
+import { ProfileDialog } from './features/profile/ProfileDialog'
 import { rememberWorkspace, workspacePath } from './lib/paths'
 import { Button, ErrorRetry } from './components/ui'
 
@@ -27,6 +29,7 @@ export function AppShell() {
   const queryClient = useQueryClient()
   const [menuOpen, setMenuOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const menuTrigger = useRef<HTMLElement | null>(null)
   const lastMembership = useRef<{ workspaceId: string; role: string } | null>(null)
   const workspace = useQuery({
@@ -180,22 +183,20 @@ export function AppShell() {
             Settings
           </NavLink>
         ) : null}
-        <p className="app-meta" style={{ padding: '8px' }}>
-          {workspace.data.displayName || user.email}
-        </p>
-        <button
-          className="app-account-button"
-          disabled={signingOut}
-          onClick={leave}
-        >
-          Sign out
-        </button>
+        <AccountMenu
+          fallbackName={workspace.data.displayName || user.email || ''}
+          email={user.email ?? ''}
+          signingOut={signingOut}
+          onSignOut={() => void leave()}
+          onEditProfile={() => { setMenuOpen(false); setProfileOpen(true) }}
+        />
       </div>
     </>
   )
 
   return (
     <div className="app-shell">
+      {profileOpen ? <ProfileDialogLoader onClose={() => setProfileOpen(false)} /> : null}
       {inviteOpen ? <InviteDialog workspaceId={workspace.data.id} workspaceName={workspace.data.name} onClose={() => setInviteOpen(false)} /> : null}
       {!menuOpen ? <aside className="app-sidebar">{nav}</aside> : null}
       {menuOpen ? <Sheet open onOpenChange={setMenuOpen}>
@@ -227,4 +228,10 @@ export function AppShell() {
       </div>
     </div>
   )
+}
+
+/** Opens once the profile is loaded; the account menu has usually fetched it already. */
+function ProfileDialogLoader({ onClose }: { onClose: () => void }) {
+  const profile = useQuery({ queryKey: ['profile'], queryFn: getMyProfile })
+  return profile.data ? <ProfileDialog profile={profile.data} onClose={onClose} /> : null
 }

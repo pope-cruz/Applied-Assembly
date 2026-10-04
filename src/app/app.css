@@ -147,6 +147,131 @@
   border-top: 1px solid var(--app-border);
 }
 
+.app-avatar {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--app-pressed);
+  color: var(--app-ink);
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+.app-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.app-account-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--app-ease);
+}
+
+.app-account-row:hover,
+.app-account-row[data-state='open'] {
+  background: var(--app-hover);
+}
+
+.app-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-account-name,
+.app-account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-account-name {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.app-account-email {
+  color: var(--app-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-account-menu {
+  width: var(--radix-dropdown-menu-trigger-width);
+  min-width: 180px;
+  padding: 4px;
+  background: var(--app-canvas);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
+  /* Modal layer, so it opens above the mobile navigation sheet that contains its trigger. */
+  z-index: 50;
+  font-size: 13px;
+}
+
+.app-account-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 4px;
+  outline: none;
+  cursor: pointer;
+}
+
+.app-account-menu-item[data-highlighted] {
+  background: var(--app-hover);
+}
+
+.app-account-menu-item[data-disabled] {
+  color: var(--app-disabled-text);
+  cursor: default;
+}
+
+.app-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.app-profile-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0;
+}
+
+.app-profile-form .app-input[readonly] {
+  background: var(--app-subtle);
+  border-color: var(--app-border);
+  color: var(--app-muted);
+}
+
+.app-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .app-main {
   flex: 1;
   min-width: 0;
@@ -620,7 +745,8 @@
   .app-textarea,
   .app-nav-item,
   .app-account-button,
-  .app-workspace-switcher {
+  .app-workspace-switcher,
+  .app-account-menu-item {
     min-height: 44px;
   }
   .app-input,

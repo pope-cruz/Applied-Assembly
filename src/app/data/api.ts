@@ -20,6 +20,7 @@ import type {
   MemberRole,
   Membership,
   PageResult,
+  MyProfile,
   SegmentRecord,
   TaskRecord,
   TaskStatus,
@@ -963,4 +964,37 @@ export async function signEventFiles(paths: string[]) {
   const { data, error } = await getSupabase().storage.from(EVENT_FILES_BUCKET).createSignedUrls(paths, 60 * 60)
   if (error) throw toAppError(error)
   return Object.fromEntries((data ?? []).filter((item) => item.signedUrl && item.path).map((item) => [item.path!, item.signedUrl]))
+}
+
+export async function getMyProfile() {
+  return rpc<MyProfile>('get_my_profile')
+}
+
+export async function updateMyProfile(displayName: string, avatarPath: string | null, version: number) {
+  return rpc<MyProfile>('update_my_profile', {
+    p_display_name: displayName, p_avatar_path: avatarPath, p_expected_version: version,
+  })
+}
+
+const AVATARS_BUCKET = 'avatars'
+
+/** Uploads an already-cropped photo under a fresh name in the person's own folder. */
+export async function uploadAvatar(userId: string, photo: Blob) {
+  const path = `${userId}/${crypto.randomUUID()}.jpg`
+  const { error } = await getSupabase().storage.from(AVATARS_BUCKET)
+    .upload(path, photo, { contentType: 'image/jpeg', upsert: false })
+  if (error) throw new AppError('UNAVAILABLE', 'The photo didn’t upload. Check your connection and try again.')
+  return path
+}
+
+/** Best effort: a replaced photo that fails to delete is only unused storage. */
+export async function deleteAvatar(path: string) {
+  await getSupabase().storage.from(AVATARS_BUCKET).remove([path])
+}
+
+/** A short-lived link for showing a photo; the bucket is private. */
+export async function signAvatar(path: string) {
+  const { data, error } = await getSupabase().storage.from(AVATARS_BUCKET).createSignedUrl(path, 60 * 60)
+  if (error) throw toAppError(error)
+  return data.signedUrl
 }
