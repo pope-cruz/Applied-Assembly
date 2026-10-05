@@ -1,5 +1,11 @@
 # Slice completion ledger
 
+## Landing page redesign — 2026-10-05
+
+The landing at `/` now shows the product instead of describing it. A floating nav and “Start free” go to sign-in; the waitlist button, which linked to a missing `#waitlist`, and “Brie is coming soon” are gone. Sections: hero with an animated event page in the dithered vineyard frame and a phone view; a strip of event types; five feature cards (keyboard entry, the day-of calendar, phone now/next, the PDF, venue request to-dos); attendance history; four assistant examples that type a request, show the MCP tool steps, and land a cited draft; and a closing call to action. Mockups are drawings in code (`src/components/mockups/`) with fictional data, not screenshots. Animation uses `motion`, runs only on screen, and holds the finished frame under reduced motion. [PRODUCT.md](../PRODUCT.md#surface-boundary) records the new landing rules.
+
+Verification: typecheck, lint (no new warnings), 345 unit tests, production build, and all 20 public browser tests (3 new: calls to action and section links, keyboard switching of the assistant examples, and finished mockups under reduced motion). Desktop and 375px renders were inspected, with no horizontal overflow at any test viewport.
+
 ## Venues folded into the event — 2026-10-04
 
 The Venues tab and its list, compare, booking tracker, and request preparation screens are gone; venues now live on the event. Picking a venue that needs notice adds a “Request <venue>” to-do dated from its lead time and assigned to the event lead, which then shows on Home like any other to-do. The event shows what the team knows about the room and warns about capacity, overlapping events, and missed request dates. The run-of-show PDF carries the venue's address and day-of notes. `0067_venue_request_todos.sql` adds `tasks.request_venue_id` and the triggers that keep the request in step with the event and venue; Duplicate event now keeps an active venue. Old `/venues` and `/venues/compare` links go to Events. See [the roadmap](POST_MVP_ROADMAP.md#3-add-a-workspace-venue-directory-and-booking-tracker) for the rules.

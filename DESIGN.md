@@ -2,7 +2,7 @@
 
 ## Scope and reference
 
-Applies only to `/app` and its authentication surfaces. The approved public landing page is immutable for this MVP: preserve Helvetica Neue, vineyard imagery/shader, editorial spacing, typography, content, and “Run events your way.” Its large headings, green palette, and hero rounding are not application tokens. Do not rewrite `src/styles.css` global theme values to implement this file.
+Applies only to `/app` and its authentication surfaces. The public landing page follows its own rules in [PRODUCT.md](PRODUCT.md#surface-boundary). Its large headings, green palette, shaders, motion, and hero rounding are not application tokens. Do not rewrite `src/styles.css` global theme values to implement this file.
 
 Primary visual reference: [Aside](https://aside.com/), inspected 2026-09-12, specifically its illustrated desktop product interface: compact sidebar rows, subdued supporting labels, pale surfaces, and a clear main working pane. This is a translation of that component language, not a copy of its branding, sky imagery, browser toolbar, assistant composer, or landing page. The exact values below are Brie design decisions, not measured Aside values.
 
@@ -120,12 +120,12 @@ Layer scale: content 0, sticky header 10, desktop panel 20, popup 30, modal back
 
 Keyboard acceptance: every action reachable, visible focus on all surfaces, Enter submits only appropriate forms, Escape never silently discards dirty edits, drag never the sole method. Touch acceptance: 44px targets and no hover dependency. At 200% zoom preserve content/actions without overlap; at 320px no page-level horizontal overflow.
 
-## Anti-patterns and landing protection
+## Anti-patterns and the landing boundary
 
 Do not ship gradients, glass panels, decorative shadows, huge radii, nested cards, sidebar color stripes, oversized metrics, tiny uppercase eyebrows, decorative charts, welcome banners, emoji navigation, arbitrary font families, or multiple saturated action colors. No gray-on-gray placeholders below contrast requirements. Do not use status dots without text. No modal-first import workflow. No accidental full-row click target containing nested buttons. No disabled action without an explanation when the user cannot infer it.
 
-Do not “fix” the landing’s typography, hero letter spacing, vineyard shader, rounding, or imagery to conform to this application specification. Existing marketing files remain unchanged. Introduce routing in a separate entry layer and mount the existing `App.tsx` at `/`.
+Do not “fix” the landing’s typography, letter spacing, shaders, rounding, or motion to conform to this application specification, and do not bring them into `/app`. The landing’s drawings of the app should track real screens: when an app screen changes visibly, update its mockup in `src/components/mockups/`.
 
 ## Visual acceptance fixtures
 
-Review at 1440×900, 1024×768, 768×1024, 375×812, and 320×640. Include an empty workspace, 100-character event title, long email, missing location/name, former assignee, overdue task, overnight event, overlapping segments, canceled event with attendance, invalid CSV rows, reverted batch, and network failure. Compare populated and empty versions side-by-side for stable hierarchy. Capture landing baselines before routing changes; dynamic shader variation alone is not a layout regression.
+Review at 1440×900, 1024×768, 768×1024, 375×812, and 320×640. Include an empty workspace, 100-character event title, long email, missing location/name, former assignee, overdue task, overnight event, overlapping segments, canceled event with attendance, invalid CSV rows, reverted batch, and network failure. Compare populated and empty versions side-by-side for stable hierarchy. Dynamic shader variation and landing animation frames alone are not layout regressions.
