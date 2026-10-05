@@ -20,6 +20,8 @@
   --app-warning-bg: #fcf4e6;
   --app-danger: #a32d2d;
   --app-danger-bg: #fceeee;
+  --app-on-danger: #ffffff;
+  --app-scrim: rgb(0 0 0 / 0.32);
   --app-disabled-text: #777777;
   --app-disabled-bg: #eeeeee;
   --app-font: "Helvetica Neue", "HelveticaNeue", Helvetica, Arial, system-ui, sans-serif;
@@ -30,6 +32,36 @@
   min-height: 100dvh;
   font-size: 14px;
   line-height: 20px;
+}
+
+/* Same roles, inverted: text pairs keep 4.5:1, control borders 3:1. */
+.brie-app.dark {
+  --app-canvas: #171717;
+  --app-sidebar: #1f1f1f;
+  --app-subtle: #1c1c1c;
+  --app-hover: #262626;
+  --app-selected: #2e2e2e;
+  --app-pressed: #383838;
+  --app-ink: #ededed;
+  --app-muted: #a3a3a3;
+  --app-border: #2e2e2e;
+  --app-control-border: #6e6e6e;
+  --app-primary: #ededed;
+  --app-primary-hover: #d4d4d4;
+  --app-primary-pressed: #ffffff;
+  --app-on-primary: #171717;
+  --app-focus: #d4d4d4;
+  --app-success: #7cc290;
+  --app-success-bg: #17291d;
+  --app-warning: #e0b26a;
+  --app-warning-bg: #2e2413;
+  --app-danger: #f08a8a;
+  --app-danger-bg: #331a1a;
+  --app-on-danger: #171717;
+  --app-scrim: rgb(0 0 0 / 0.6);
+  --app-disabled-text: #8a8a8a;
+  --app-disabled-bg: #262626;
+  color-scheme: dark;
 }
 
 .brie-app *,
@@ -145,6 +177,41 @@
   gap: 2px;
   padding-top: 12px;
   border-top: 1px solid var(--app-border);
+}
+
+/* Text-only segmented control, quiet enough to sit among the footer rows. */
+.app-theme-switcher {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--app-hover);
+}
+
+.app-theme-switcher button {
+  flex: 1;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color 120ms var(--app-ease), color 120ms var(--app-ease);
+}
+
+.app-theme-switcher button:hover {
+  color: var(--app-ink);
+}
+
+.app-theme-switcher button[aria-pressed='true'] {
+  background: var(--app-canvas);
+  color: var(--app-ink);
+  font-weight: 500;
 }
 
 .app-main {
@@ -286,7 +353,7 @@
 
 .app-btn-danger {
   background: var(--app-danger);
-  color: #fff;
+  color: var(--app-on-danger);
 }
 
 .app-field {
@@ -502,7 +569,7 @@
 .app-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.32);
+  background: var(--app-scrim);
   z-index: 40;
   display: flex;
   align-items: center;
@@ -572,7 +639,7 @@
 .app-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.32);
+  background: var(--app-scrim);
   z-index: 40;
 }
 
@@ -1121,7 +1188,7 @@
 .brie-app .event-files-link .app-input + .app-input { flex: 1 1 160px; }
 .brie-app .event-files-link .app-error-text { flex-basis: 100%; margin: 0; }
 .brie-app .event-files-removed { margin-top: 12px; }
-.brie-app .event-files-drop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(255 255 255 / 0.88); pointer-events: none; }
+.brie-app .event-files-drop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--app-canvas) 88%, transparent); pointer-events: none; }
 .brie-app .event-files-drop p { margin: 0; padding: 24px 32px; border: 2px dashed var(--app-ink); border-radius: 8px; background: var(--app-canvas); font-size: 16px; line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
 @media (hover: hover) {
   .brie-app .event-file .ros-row-menu:not([open]) summary { opacity: 0; transition: opacity 120ms cubic-bezier(0.22,1,0.36,1); }
