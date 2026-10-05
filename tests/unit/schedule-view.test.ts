@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterSchedule, resolveWho, scheduleMarks } from '../../src/app/lib/scheduleView'
+import { filterSchedule, phaseBreaks, phaseHeading, phaseOf, resolveWho, scheduleMarks, teamHoursLabel } from '../../src/app/lib/scheduleView'
 
 // 7:30–10:30 PM EDT on Thursday, Sep 17.
 const event = { startsAt: '2026-09-17T23:30:00Z', endsAt: '2026-09-18T02:30:00Z', timezone: 'America/New_York' }
@@ -75,5 +75,37 @@ describe('resolveWho', () => {
 
   it('ignores a person who is not an active teammate', () => {
     expect(resolveWho('gone', 'gone', 'member', ['ana'])).toBe('mine')
+  })
+})
+
+describe('event hours and the team day', () => {
+  const setup = item('setup', '2026-09-17T19:00:00Z', '2026-09-17T21:00:00Z')
+
+  it('places each item by where it starts against the event hours', () => {
+    expect(phaseOf(setup, event)).toBe('before')
+    expect(phaseOf(items[0], event)).toBe('during')
+    expect(phaseOf(item('runs-over', '2026-09-18T02:00:00Z', '2026-09-18T03:00:00Z'), event)).toBe('during')
+    expect(phaseOf(items[3], event)).toBe('after')
+  })
+
+  it('adds a heading where each part of the day begins, and none when everything is during the event', () => {
+    expect(Object.fromEntries(phaseBreaks([setup, ...items], event))).toEqual({ setup: 'before', doors: 'during', cleanup: 'after' })
+    expect(phaseBreaks(items.slice(0, 3), event).size).toBe(0)
+  })
+
+  it('labels the event part with its hours', () => {
+    expect(phaseHeading('during', event)).toBe('Event · 7:30 PM–10:30 PM')
+    expect(phaseHeading('before', event)).toBe('Before the event')
+  })
+
+  it('spans the team day only when it runs past the event hours', () => {
+    expect(teamHoursLabel([setup, ...items], event)).toBe('3:00 PM – 11:30 PM')
+    expect(teamHoursLabel(items.slice(0, 3), event)).toBeNull()
+    expect(teamHoursLabel([], event)).toBeNull()
+  })
+
+  it('names the day when the team day starts the day before', () => {
+    const dayBefore = item('build', '2026-09-16T22:00:00Z', '2026-09-17T00:00:00Z')
+    expect(teamHoursLabel([dayBefore, ...items], event)).toBe('Wed, Sep 16, 6:00 PM – Thu, Sep 17, 11:30 PM')
   })
 })

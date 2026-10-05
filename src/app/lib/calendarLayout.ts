@@ -20,9 +20,24 @@ export type CalendarColumn = {
   personId: string | null
   label: string
   blocks: CalendarBlock[]
+  /** The event's own hours on this column's day, in minutes from midnight; null outside them. */
+  eventHours: { start: number; end: number } | null
 }
 
 export type CalendarLayout = { columns: CalendarColumn[]; startMinute: number; endMinute: number }
+
+type EventHours = { startsAt: string; endsAt: string }
+
+/** The part of the event's hours that falls on `day`, in minutes from that day's midnight. */
+function eventHoursOn(day: string, event: EventHours | undefined, timezone: string) {
+  if (!event) return null
+  const start = splitInZone(event.startsAt, timezone)
+  const end = splitInZone(event.endsAt, timezone)
+  if (day < start.date || day > end.date) return null
+  const from = day === start.date ? clockToMinutes(start.time) : 0
+  const to = day === end.date ? clockToMinutes(end.time) : 24 * 60
+  return to > from ? { start: from, end: to } : null
+}
 
 /**
  * Side-by-side lanes for overlapping items. Items that overlap, directly or through a chain,
@@ -63,6 +78,8 @@ export function layoutCalendar(items: SegmentRecord[], options: {
   days: string[]
   byPerson: boolean
   people: Person[]
+  /** Shades the event's own hours so setup before and cleanup after read as the team's time. */
+  event?: EventHours
 }): CalendarLayout {
   const positioned = items.map((segment) => {
     const start = splitInZone(segment.startsAt, options.timezone)
@@ -93,12 +110,16 @@ export function layoutCalendar(items: SegmentRecord[], options: {
         personId: person.id,
         label: person.label,
         blocks: assignLanes(mine.map(({ segment, start, end }) => ({ segment, start, end }))),
+        eventHours: eventHoursOn(day, options.event, options.timezone),
       })
     }
   }
 
   const starts = positioned.map((item) => item.start)
   const ends = positioned.map((item) => item.end)
+  // A one-day event's hours always fit on the grid; a longer one would stretch it to the whole day.
+  const single = days.length === 1 ? eventHoursOn(days[0], options.event, options.timezone) : null
+  if (single) { starts.push(single.start); ends.push(single.end) }
   const startMinute = starts.length ? Math.floor(Math.min(...starts) / 60) * 60 : 17 * 60
   const endMinute = ends.length ? Math.max(startMinute + 60, Math.ceil(Math.max(...ends) / 60) * 60) : 22 * 60
   return { columns, startMinute, endMinute }

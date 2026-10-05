@@ -1,6 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces'
 import type { EventRecord, SegmentRecord, Venue } from '../data/types'
-import { eventDateLabel, eventTimeLabel, peopleLabel, rowTimeLabel } from './scheduleView'
+import { eventDateLabel, eventTimeLabel, peopleLabel, phaseBreaks, phaseHeading, rowTimeLabel, teamHoursLabel } from './scheduleView'
 import { timeZoneLabel } from './timezone'
 import { venueDayOfNotes } from './venueFit'
 
@@ -46,16 +46,20 @@ export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinition
   const footerText = (page: number, pages: number) =>
     `${event.title} · ${whoLabel} · page ${page} of ${pages} · generated ${generatedLabel(generatedAt, event.timezone)}`
 
+  const breaks = phaseBreaks(items, event)
+  const dayHours = teamHoursLabel(items, event)
   const list: Content[] = items.length === 0
     ? [{ text: whoLabel === 'Everyone' ? 'The schedule hasn’t been added yet.' : `Nothing on the schedule for ${whoLabel.replace(/^Mine: /, '')}.`, color: MUTED, margin: [0, 8, 0, 0] }]
     : [
         { columns: [{ width: 120, text: 'Time' }, { width: '*', text: 'Activity' }, { width: 110, text: 'Person' }], columnGap: 12, fontSize: 8, color: MUTED, margin: [0, 0, 0, 4] },
         rule(),
-        ...items.map((item) => {
+        ...items.flatMap((item) => {
           const time = rowTimeLabel(item, event, showDates)
           const owner = peopleLabel(item, members)
+          const phase = breaks.get(item.id)
+          const heading: Content[] = phase ? [{ text: phaseHeading(phase, event), bold: true, fontSize: 10.5, margin: [0, 10, 0, 2] }] : []
           // `id` works on any node at runtime (tests use it to find each item); the types only allow it on some.
-          return {
+          return [...heading, {
             id: `item-${item.id}`,
             unbreakable: item.instructions.length <= UNBREAKABLE_NOTES,
             stack: [
@@ -70,7 +74,7 @@ export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinition
               },
               rule(),
             ],
-          } as Content
+          } as Content]
         }),
       ]
 
@@ -86,7 +90,11 @@ export function buildRunOfShowDoc(input: RunOfShowPdfInput): TDocumentDefinition
       { text: event.title, fontSize: 20, bold: true, margin: [0, 2, 0, 8] },
       {
         columns: [
-          { width: '*', stack: [{ text: 'Date', fontSize: 8, color: MUTED }, `${eventDateLabel(event)} · ${eventTimeLabel(event)}`] },
+          { width: '*', stack: [
+            { text: 'Date', fontSize: 8, color: MUTED },
+            `${eventDateLabel(event)} · ${eventTimeLabel(event)}`,
+            ...(dayHours ? [{ text: `Schedule runs ${dayHours}`, color: MUTED }] : []),
+          ] },
           { width: '*', stack: [{ text: 'Venue', fontSize: 8, color: MUTED }, ...venueLines] },
           { width: '*', stack: [{ text: 'Timezone', fontSize: 8, color: MUTED }, `${event.timezone} · ${zone}`] },
         ],

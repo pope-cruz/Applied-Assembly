@@ -74,7 +74,7 @@ The suites use Playwright and start the Vite dev server themselves (`playwright.
 - Open Run of show → Add segment. Start and end should match the event date and times in its zone, not today's date/current time. Pick a calendar date and verify it stays on that day after save/reload.
 - Search city or timezone in Settings or the event form. Settings affect future events only. Changing an event's timezone preserves the entered clock times; existing segments keep their instants.
 - For New York, March 8, 2026 at 02:30 is skipped and must be rejected. November 1, 2026 at 01:30 requires a first/second occurrence choice. Reopening an existing segment must preserve the saved occurrence.
-- A segment outside the event hours shows a warning; overlap/outside warnings must be explicitly acknowledged. An unsuccessful save must never check the acknowledgment for you.
+- A segment before or after the event hours is grouped under Before the event / After the event, with no warning. Overlap warnings must be explicitly acknowledged. An unsuccessful save must never check the acknowledgment for you.
 - On a phone, date and time controls stack and the calendar/editor remain within the screen. Escape closes a calendar first, then the editor; Cancel abandons the draft.
 
 ## Assistant OAuth

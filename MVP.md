@@ -33,7 +33,8 @@ Existing landing copy mentions reusable templates. MVP reuse is **Duplicate even
 
 | Capability | Owner | Organizer | Member |
 | --- | --- | --- | --- |
-| Read events, all to-dos, run of show, team names; download any run-of-show PDF | Yes | Yes | Yes |
+| Read events, all to-dos, run of show, team names and roles; download any run-of-show PDF | Yes | Yes | Yes |
+| Change own display name; decline an invitation; leave a workspace | Yes (cannot leave) | Yes | Yes |
 | Create/edit/archive/duplicate events; manage to-dos, schedule, and team briefing | Yes | Yes | No |
 | Check off or reopen own to-dos | Yes | Yes | Yes |
 | Import/revert attendance; see attendee names/emails/history | Yes | Yes | No |
@@ -41,7 +42,7 @@ Existing landing copy mentions reusable templates. MVP reuse is **Duplicate even
 | Invite/revoke/remove members, change roles, workspace settings | Yes | No | No |
 | Transfer ownership | Yes | No | No |
 
-Exactly one owner. Ownership transfer to an active teammate is atomic and demotes the former owner to organizer. A member cannot edit a to-do’s title, date, person, or notes. Authorization is enforced at the data boundary, including direct requests, not merely by hiding controls. Removed memberships immediately lose access on the next request. Members see “Ask an organizer” where an empty workflow requires privileged action.
+Exactly one owner. Ownership transfer to an active teammate is atomic and demotes the former owner to organizer. A member cannot edit a to-do’s title, date, person, or notes. Authorization is enforced at the data boundary, including direct requests, not merely by hiding controls. Removed memberships immediately lose access on the next request. Leaving is the same as removal, done by the member; the owner transfers ownership first. A declined invitation stays on the owner’s list as Declined until it is resent or removed. Teammate emails stay owner-only. Members see “Ask an organizer” where an empty workflow requires privileged action.
 
 ### Product rules
 
@@ -97,7 +98,8 @@ Route convention: `w` and `e` below are immutable UUIDs, never trusted as author
 | Attendance import / receipt | `.../events/:e/attendance/import`, `.../attendance/imports/:batch` |
 | People (attendance history) | `/app/w/:w/people` |
 | Attendee detail | `/app/w/:w/people/:person` |
-| Workspace settings / team | `/app/w/:w/settings?tab=general|team` |
+| Workspace settings | `/app/w/:w/settings` (owner only; `?tab=team` redirects to Team) |
+| Team | `/app/w/:w/team` (every role; owner manages invitations, roles, and removal here) |
 | Unavailable, forbidden, session expired | In-route state; unknown route gets app 404 |
 
 No dashboard, inbox, or standalone attendee CRM screen. Home is a list of the signed-in person’s work, not a dashboard. The only calendar grid is the event-day view of the run of show. Old routes (`.../tasks`, `.../run-of-show`, `/app/w/:w/tasks`, `/app/w/:w/attendance`) redirect to their new location.
@@ -118,7 +120,7 @@ All screens below inherit this contract; per-screen states supplement it. Visual
 
 ### A. Workspace sidebar and shell
 
-**Hierarchy/layout:** fixed 224px desktop sidebar with pale neutral surface and 1px right border. Top 56px contains a small `brie` wordmark and workspace switcher. Middle navigation: Home, Events, People (owner/organizer only). Bottom: Settings (owner only), current user name, account menu. Inside event pages, retain workspace navigation; the event page uses sections, not tabs or a second event tree. No badge unless it carries a defined actionable count; MVP ships without sidebar counts.
+**Hierarchy/layout:** fixed 224px desktop sidebar with pale neutral surface and 1px right border. Top 56px contains a small `brie` wordmark and workspace switcher. The switcher shows each workspace with your role in it. Middle navigation: Home, Events, People (owner/organizer only), Team. Bottom: Settings (owner only), current user name, account menu. Inside event pages, retain workspace navigation; the event page uses sections, not tabs or a second event tree. No badge unless it carries a defined actionable count; MVP ships without sidebar counts.
 
 **Actions:** switch to another accessible workspace; Create workspace; open nav destinations; sign out from account menu. Workspace switch clears prior-workspace query caches before painting the destination. Current item uses a filled neutral selection plus medium weight and `aria-current=page`; event child routes keep Events selected. An item opened from Home preserves Home as its return location.
 
@@ -192,7 +194,7 @@ No tabs, preview widgets, or KPI tiles. A compact sticky jump bar (Before · Day
 
 **Fields:** a schedule item has four fields only: When (start time and duration), Title (120), People, and Notes (4,000). End time is derived and shown. People is any number of active teammates; none means Everyone. The date is the event date and is not asked unless the event spans more than one day, when a day picker appears. There are no types, priorities, colors, or custom columns; a buffer is an item named “Buffer,” drawn dashed.
 
-**List view (default):** time-ordered rows: time range (tabular numerals), title with notes shown in full beneath, people (“Everyone” when none). Overlaps and gaps show as text on the later row (“Overlaps Panel,” “10-minute gap before”). Items outside event hours are allowed and labeled. A “Now” label on the current item and “Next” on the following one derive from the wall clock in the event zone, never a live-sync claim; nothing auto-scrolls.
+**List view (default):** time-ordered rows: time range (tabular numerals), title with notes shown in full beneath, people (“Everyone” when none). Overlaps and gaps show as text on the later row (“Overlaps Panel,” “10-minute gap before”). The event’s start and end are the hours guests see; the run of show is the team’s whole day. When items start before or after the event, the list is split under “Before the event,” “Event · <hours>,” and “After the event,” and a line above the schedule gives both the event hours and the span from the first item to the last. These items are normal setup and cleanup, not warnings. The calendar shades the event hours, and the PDF uses the same headings. A “Now” label on the current item and “Next” on the following one derive from the wall clock in the event zone, never a live-sync claim; nothing auto-scrolls.
 
 **Sheet-style entry (organizers, desktop):** the last row is an empty add row whose start is prefilled with the previous item’s end and duration with 30 minutes. Typing a title and pressing Enter saves and starts the next row; Tab moves across When, Title, People, Notes. Duration accepts “15,” “1h,” or “1:30.” Start accepts “6,” “6:30p,” or “18:30” and resolves in the event zone. Saving a changed start or duration offers “Also shift later items” (product rules). Pasting rows with tab- or comma-separated columns (time, title, person, notes) previews the parsed items and unmatched people before creating them.
 

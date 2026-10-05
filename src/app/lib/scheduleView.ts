@@ -104,3 +104,52 @@ export function rowTimeLabel(segment: Pick<SegmentRecord, 'startsAt' | 'endsAt'>
 export function byTime(a: SegmentRecord, b: SegmentRecord) {
   return a.startsAt.localeCompare(b.startsAt) || a.endsAt.localeCompare(b.endsAt) || a.id.localeCompare(b.id)
 }
+
+/**
+ * Where an item sits against the event's own hours. The event's start and end are what guests see;
+ * the run of show is the team's whole day, so setup before and cleanup after are normal, not warnings.
+ * An item belongs to the part of the day it starts in.
+ */
+export type Phase = 'before' | 'during' | 'after'
+
+export function phaseOf(segment: Pick<SegmentRecord, 'startsAt'>, event: Pick<EventRecord, 'startsAt' | 'endsAt'>): Phase {
+  const start = Date.parse(segment.startsAt)
+  if (start < Date.parse(event.startsAt)) return 'before'
+  if (start >= Date.parse(event.endsAt)) return 'after'
+  return 'during'
+}
+
+/** Headings to show above the first item of each part of the day, or none when everything is during the event. */
+export function phaseBreaks(items: Pick<SegmentRecord, 'id' | 'startsAt'>[], event: Pick<EventRecord, 'startsAt' | 'endsAt'>) {
+  const breaks = new Map<string, Phase>()
+  if (items.every((item) => phaseOf(item, event) === 'during')) return breaks
+  let previous: Phase | null = null
+  for (const item of items) {
+    const phase = phaseOf(item, event)
+    if (phase !== previous) breaks.set(item.id, phase)
+    previous = phase
+  }
+  return breaks
+}
+
+export function phaseHeading(phase: Phase, event: Pick<EventRecord, 'startsAt' | 'endsAt' | 'timezone'>) {
+  if (phase === 'before') return 'Before the event'
+  if (phase === 'after') return 'After the event'
+  return `Event · ${eventTimeLabel(event)}`
+}
+
+/**
+ * "Team 3:00 PM – 10:30 PM", the span from the first item to the last, when the schedule starts before
+ * or ends after the event itself; null when the team's day is the event's hours.
+ */
+export function teamHoursLabel(items: Pick<SegmentRecord, 'startsAt' | 'endsAt'>[], event: Pick<EventRecord, 'startsAt' | 'endsAt' | 'timezone'>) {
+  if (items.length === 0) return null
+  const first = items.reduce((min, item) => (Date.parse(item.startsAt) < Date.parse(min) ? item.startsAt : min), items[0].startsAt)
+  const last = items.reduce((max, item) => (Date.parse(item.endsAt) > Date.parse(max) ? item.endsAt : max), items[0].endsAt)
+  if (Date.parse(first) >= Date.parse(event.startsAt) && Date.parse(last) <= Date.parse(event.endsAt)) return null
+  const formatter = new Intl.DateTimeFormat('en-US', { timeZone: event.timezone, hour: 'numeric', minute: '2-digit' })
+  const sameDay = eventLocalDate(first, event.timezone) === eventLocalDate(last, event.timezone)
+  const end = formatter.format(new Date(last))
+  const startDay = eventLocalDate(first, event.timezone) !== eventLocalDate(event.startsAt, event.timezone) ? `${dayLabel(eventLocalDate(first, event.timezone))}, ` : ''
+  return `${startDay}${formatter.format(new Date(first))} – ${sameDay ? end : `${dayLabel(eventLocalDate(last, event.timezone))}, ${end}`}`
+}

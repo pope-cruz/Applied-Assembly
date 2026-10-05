@@ -4,10 +4,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SettingsPage } from '../../src/app/features/workspaces/SettingsPage'
+import { TeamPage } from '../../src/app/features/workspaces/TeamPage'
 
 const state = vi.hoisted(() => ({ role: 'member' }))
-const api = vi.hoisted(() => ({ listWorkspaceTasks: vi.fn(), listTeam: vi.fn(), listEventTasks: vi.fn(), listRemovedTasks: vi.fn(), saveTask: vi.fn(), setTaskStatus: vi.fn(), removeTask: vi.fn(), restoreTask: vi.fn(), sendInvitation: vi.fn(), changeMemberRole: vi.fn(), removeMember: vi.fn(), revokeInvitation: vi.fn(), saveWorkspace: vi.fn(), transferOwnership: vi.fn() }))
+const api = vi.hoisted(() => ({ listWorkspaceTasks: vi.fn(), listTeam: vi.fn(), listEventTasks: vi.fn(), listRemovedTasks: vi.fn(), saveTask: vi.fn(), setTaskStatus: vi.fn(), removeTask: vi.fn(), restoreTask: vi.fn(), sendInvitation: vi.fn(), changeMemberRole: vi.fn(), removeMember: vi.fn(), revokeInvitation: vi.fn(), saveWorkspace: vi.fn(), transferOwnership: vi.fn(), leaveWorkspace: vi.fn(), updateDisplayName: vi.fn() }))
 vi.mock('../../src/app/data/api', () => api)
 vi.mock('../../src/app/features/workspaces/workspaceContext', () => ({ useCurrentWorkspace: () => ({ id: 'workspace', membershipId: 'member', name: 'Test team', role: state.role, timezone: 'America/New_York', version: 1 }) }))
 let host: HTMLDivElement
@@ -16,7 +16,7 @@ let client: QueryClient
 let router: ReturnType<typeof createMemoryRouter>
 async function flush() { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) }) }
 async function mount() {
-  router = createMemoryRouter([{ path: '/', element: createElement(SettingsPage) }], { initialEntries: ['/?tab=team'] })
+  router = createMemoryRouter([{ path: '/', element: createElement(TeamPage) }, { path: '/app', element: createElement('p', null, 'Workspaces') }], { initialEntries: ['/'] })
   await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(RouterProvider, { router }))))
   await flush()
 }
@@ -119,5 +119,64 @@ describe('team invitation feedback', () => {
     expect(api.removeMember).toHaveBeenCalledTimes(2)
     expect(host.querySelector('[role="dialog"]')).toBeNull()
     expect(host.textContent).toContain('Teammate removed.')
+  })
+})
+
+describe('team page for every role', () => {
+  it('shows a member names and roles without emails or admin controls', async () => {
+    api.listTeam.mockResolvedValue({ members: [
+      { id: 'owner', displayName: 'Ana', email: null, role: 'owner', version: 1 },
+      { id: 'member', displayName: 'Sam', email: null, role: 'member', version: 1 },
+    ], invitations: [] })
+    await mount()
+    expect(host.querySelector('h1')?.textContent).toBe('Team')
+    expect(host.textContent).toContain('Ana')
+    expect(host.textContent).toContain('Owner')
+    expect(host.textContent).toContain('Sam (you)')
+    expect(host.querySelector('[aria-label="Role for Ana"]')).toBeNull()
+    expect(host.textContent).not.toContain('Invite teammate')
+    expect(host.textContent).not.toContain('Invitations')
+    expect(button('Remove')).toBeUndefined()
+  })
+  it('labels a declined invitation for the owner', async () => {
+    state.role = 'owner'
+    api.listTeam.mockResolvedValue({ members: [], invitations: [{ id: 'invite-1', email: 'sam@example.test', role: 'member', expiresAt: '2026-10-01T00:00:00Z', expired: false, declined: true }] })
+    await mount()
+    expect(host.textContent).toContain('sam@example.test · Member · Declined')
+    expect(button('Resend')).toBeTruthy()
+    await click('Remove')
+    expect(api.revokeInvitation).toHaveBeenCalledWith('invite-1')
+  })
+  it('changes your display name', async () => {
+    api.updateDisplayName.mockResolvedValue({ displayName: 'Samantha' })
+    await mount()
+    await click('Change name')
+    await change(field('Display name'), 'Samantha')
+    await click('Save name')
+    expect(api.updateDisplayName).toHaveBeenCalledWith('Samantha')
+    expect(host.textContent).toContain('Your name is now Samantha.')
+  })
+  it('lets a member leave after confirming, then goes to their workspaces', async () => {
+    localStorage.setItem('brie:last-workspace', 'workspace')
+    await mount()
+    await click('Leave Test team')
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('lose access right away')
+    await click('Leave workspace')
+    expect(api.leaveWorkspace).toHaveBeenCalledWith('workspace')
+    expect(router.state.location.pathname).toBe('/app')
+    expect(localStorage.getItem('brie:last-workspace')).toBeNull()
+  })
+  it('keeps the confirmation open when leaving fails', async () => {
+    api.leaveWorkspace.mockRejectedValue(new Error('Check your connection.'))
+    await mount()
+    await click('Leave Test team'); await click('Leave workspace')
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Check your connection.')
+    expect(router.state.location.pathname).toBe('/')
+  })
+  it('tells the owner to transfer ownership before leaving', async () => {
+    state.role = 'owner'
+    await mount()
+    expect(host.textContent).toContain('Make someone else the owner before you leave.')
+    expect(button('Leave Test team')).toBeUndefined()
   })
 })

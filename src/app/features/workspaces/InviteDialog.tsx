@@ -31,7 +31,7 @@ export function InviteDialog({
           {invitation.error ? <p className="app-error-text" role="alert">{invitation.error}</p> : null}
           {invitation.result ? <InviteLink key={invitation.result.link} result={invitation.result} /> : null}
           <div className="app-toolbar" style={{ marginTop: 16, justifyContent: 'space-between' }}>
-            <Link className="app-meta" to={`${workspacePath(workspaceId, 'settings')}?tab=team`} onClick={onClose}>
+            <Link className="app-meta" to={workspacePath(workspaceId, 'team')} onClick={onClose}>
               Manage team
             </Link>
             <button className="app-btn app-btn-secondary" onClick={onClose} disabled={invitation.busy}>Done</button>

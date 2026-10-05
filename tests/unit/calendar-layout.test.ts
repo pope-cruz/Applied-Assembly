@@ -95,4 +95,19 @@ describe('isBuffer', () => {
   it('matches items named Buffer', () => {
     expect([isBuffer({ title: 'Buffer' }), isBuffer({ title: 'buffer before panel' }), isBuffer({ title: 'Buffet' })]).toEqual([true, true, false])
   })
+
+  it('shades the event hours and keeps them on the grid for a one-day event', () => {
+    // Event 6–8 PM; the team arrives at 3 PM.
+    const event = { startsAt: '2026-10-20T22:00:00Z', endsAt: '2026-10-21T00:00:00Z' }
+    const layout = layoutCalendar([item('setup', '20T19:00', '20T20:00')], { timezone: zone, days: ['2026-10-20'], byPerson: false, people, event })
+    expect(layout.columns[0].eventHours).toEqual({ start: 18 * 60, end: 20 * 60 })
+    expect(layout.startMinute).toBe(15 * 60)
+    expect(layout.endMinute).toBe(20 * 60)
+  })
+
+  it('splits a multi-day event band across its days', () => {
+    const event = { startsAt: '2026-10-20T22:00:00Z', endsAt: '2026-10-21T16:00:00Z' }
+    const layout = layoutCalendar([], { timezone: zone, days: ['2026-10-20', '2026-10-21'], byPerson: false, people, event })
+    expect(layout.columns.map((column) => column.eventHours)).toEqual([{ start: 18 * 60, end: 24 * 60 }, { start: 0, end: 12 * 60 }])
+  })
 })

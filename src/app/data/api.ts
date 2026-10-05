@@ -114,6 +114,18 @@ export async function acceptInvitation(token: string) {
   })
 }
 
+export async function declineInvitation(token: string) {
+  return rpc<{ declined: true }>('decline_invitation', { p_token: token })
+}
+
+export async function leaveWorkspace(workspaceId: string) {
+  return rpc<{ left: true }>('leave_workspace', { p_workspace_id: workspaceId })
+}
+
+export async function updateDisplayName(displayName: string) {
+  return rpc<{ displayName: string }>('update_display_name', { p_display_name: displayName })
+}
+
 export async function listTeam(workspaceId: string) {
   return rpc<{ members: Membership[]; invitations: TeamInvitation[] }>('list_team', {
     p_workspace_id: workspaceId,

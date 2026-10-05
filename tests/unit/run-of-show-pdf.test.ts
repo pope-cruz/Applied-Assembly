@@ -117,4 +117,19 @@ describe('generated PDF', () => {
     const { buffer } = await render(buildRunOfShowDoc(input({ items })))
     expect(buffer.length).toBeGreaterThan(1000)
   })
+
+  it('heads setup and cleanup apart from the event and gives the full schedule span', () => {
+    // Setup at 4 PM, an item at 6 PM, cleanup at 10 PM.
+    const items = [item(-8, { id: 'setup', title: 'Load in' }), item(0, { id: 'doors', title: 'Doors' }), item(16, { id: 'cleanup', title: 'Pack up' })]
+    const all = texts(buildRunOfShowDoc(input({ items })).content)
+    expect(all).toContain('Schedule runs 4:00 PM – 10:15 PM')
+    const order = ['Before the event', 'Load in', 'Event · 6:00 PM–10:00 PM', 'Doors', 'After the event', 'Pack up'].map((text) => all.indexOf(text))
+    expect(order.every((index) => index >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('adds no headings when everything happens during the event', () => {
+    const all = texts(buildRunOfShowDoc(input({ items: [item(0), item(1)] })).content)
+    expect(all.some((text) => text.startsWith('Schedule runs') || text === 'Before the event')).toBe(false)
+  })
 })

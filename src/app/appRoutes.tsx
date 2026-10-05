@@ -17,6 +17,7 @@ import { HomePage } from './features/workspaces/HomePage'
 import { InvitePage } from './features/workspaces/InvitePage'
 import { NewWorkspacePage } from './features/workspaces/NewWorkspacePage'
 import { SettingsPage } from './features/workspaces/SettingsPage'
+import { TeamPage } from './features/workspaces/TeamPage'
 import { DraftListPage } from './features/drafts/DraftListPage'
 import { DraftReviewPage } from './features/drafts/DraftReviewPage'
 import { AssistantAccessPage } from './features/workspaces/AssistantAccessPage'
@@ -97,6 +98,7 @@ export const appChildren = [
       { path: 'attendance', Component: AttendanceRedirect },
       { path: 'attendance/:personId', Component: AttendanceRedirect },
       { path: 'settings', Component: SettingsPage },
+      { path: 'team', Component: TeamPage },
       { path: '*', Component: AppUnavailablePage },
     ],
   },

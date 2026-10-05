@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ErrorRetry } from '../../components/ui'
-import { acceptInvitation, peekInvitation } from '../../data/api'
+import { acceptInvitation, declineInvitation, peekInvitation } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { roleLabel } from '../../data/types'
 import { rememberWorkspace, workspacePath } from '../../lib/paths'
@@ -15,6 +15,7 @@ export function InvitePage() {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [declined, setDeclined] = useState(false)
   const peek = useQuery({
     queryKey: ['invite', token],
     queryFn: () => peekInvitation(token),
@@ -35,6 +36,36 @@ export function InvitePage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  async function decline() {
+    setBusy(true)
+    setError(null)
+    try {
+      await declineInvitation(token)
+      setDeclined(true)
+    } catch (caught) {
+      setError(toAppError(caught).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (declined) {
+    return (
+      <div className="app-entry">
+        <div className="app-entry-card">
+          <Link to="/" className="app-wordmark">
+            brie
+          </Link>
+          <h1 className="app-h1">Invitation declined</h1>
+          <p className="app-lede" role="status">
+            You won’t join {peek.data?.workspaceName ?? 'this workspace'}. The owner will see that you declined.
+          </p>
+          <Button variant="secondary" onClick={() => navigate('/app', { replace: true })}>Your workspaces</Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -86,7 +117,7 @@ export function InvitePage() {
                   <Button busy={busy} onClick={accept}>
                     Accept invitation
                   </Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => navigate('/app', { replace: true })}>
+                  <Button variant="secondary" disabled={busy} onClick={decline}>
                     Decline
                   </Button>
                   <Button variant="quiet" disabled={busy} onClick={async () => {
