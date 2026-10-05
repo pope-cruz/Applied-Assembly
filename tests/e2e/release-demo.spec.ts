@@ -762,13 +762,16 @@ test('18. ownership transfer and role changes refresh both open accounts', async
   const transfer = ownerPage.getByRole('dialog')
   await expect(transfer).toContainText('You will become an organizer')
   await transfer.getByRole('button', { name: 'Transfer ownership' }).click()
-  await expect(ownerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/home`))
+  // Team is open to every role, so the former owner stays on it without the owner's controls.
+  await expect(ownerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/team`))
+  await expect(ownerPage.getByRole('button', { name: 'Make owner' })).toHaveCount(0)
+  await expect(ownerPage.getByRole('button', { name: `Leave Campus Events QA ${STAMP}` })).toBeVisible()
   await expect(ownerPage.locator('.app-sidebar').getByRole('link', { name: 'Settings' })).toHaveCount(0)
 
   await organizerPage.bringToFront()
   await expect(organizerPage.locator('.app-sidebar').getByRole('link', { name: 'Settings' })).toBeVisible({ timeout: 20_000 })
   await organizerPage.goto(`/app/w/${state.workspaceId}/team`)
-  await expect(organizerPage.getByRole('heading', { name: 'Team' })).toBeVisible()
+  await expect(organizerPage.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
 
   await ownerPage.goto(eventUrl())
   await expect(ownerPage.getByRole('button', { name: 'Edit details' })).toBeVisible()

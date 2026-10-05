@@ -24,6 +24,8 @@ export function TeamPage() {
   const queryClient = useQueryClient()
   const owner = canAdminWorkspace(workspace.role)
   const team = useQuery({ queryKey: ['team', workspace.id], queryFn: () => listTeam(workspace.id) })
+  // One invitation at a time: a new invite or a resend replaces the link shown under the form.
+  const invitation = useInvitation(workspace.id)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -52,7 +54,7 @@ export function TeamPage() {
           : 'Everyone here can see event plans. The owner manages the team.'}
       </p>
       {notice ? <p role="status" className="app-banner">{notice}</p> : null}
-      {owner ? <InviteSection workspaceId={workspace.id} /> : null}
+      {owner ? <InviteSection invitation={invitation} /> : null}
       {team.isLoading ? <SkeletonRows count={3} /> : null}
       {team.isError ? <ErrorRetry message="Couldn’t load the team. Retry to see current members." onRetry={() => team.refetch()} /> : null}
       {team.data ? (
@@ -69,7 +71,7 @@ export function TeamPage() {
                 </div>
               </div>
             ))}
-          {owner ? <Invitations workspaceId={workspace.id} invitations={team.data.invitations} busy={busy} teamAction={teamAction} /> : null}
+          {owner ? <Invitations invitation={invitation} invitations={team.data.invitations} busy={busy} teamAction={teamAction} onResend={() => setNotice('')} /> : null}
           {!owner && error ? <p className="app-error-text" role="alert">{error}</p> : null}
         </>
       ) : null}
@@ -79,8 +81,7 @@ export function TeamPage() {
   )
 }
 
-function InviteSection({ workspaceId }: { workspaceId: string }) {
-  const invitation = useInvitation(workspaceId)
+function InviteSection({ invitation }: { invitation: ReturnType<typeof useInvitation> }) {
   return <>
     <h2 className="app-section-title" style={{ marginTop: 24 }}>Invite teammate</h2>
     <p className="app-lede">Brie emails your teammate a link to join. You can also copy the link and share it yourself.</p>
@@ -167,13 +168,13 @@ function OwnerTeam({ workspace, members, busy, error, setError, teamAction }: {
   </>
 }
 
-function Invitations({ workspaceId, invitations, busy, teamAction }: {
-  workspaceId: string
+function Invitations({ invitation, invitations, busy, teamAction, onResend }: {
+  invitation: ReturnType<typeof useInvitation>
   invitations: Awaited<ReturnType<typeof listTeam>>['invitations']
   busy: boolean
   teamAction: TeamAction
+  onResend: () => void
 }) {
-  const invitation = useInvitation(workspaceId)
   return <>
     <h2 className="app-section-title" style={{ marginTop: 32 }}>
       Invitations
@@ -185,7 +186,7 @@ function Invitations({ workspaceId, invitations, busy, teamAction }: {
           {invite.email} · {roleLabel(invite.role)} · {invite.declined ? 'Declined' : invite.expired ? 'Expired' : `expires ${new Date(invite.expiresAt).toLocaleDateString()}`}
         </span>
         <div className="app-toolbar">
-          <Button variant="secondary" disabled={busy || invitation.busy} onClick={() => { void invitation.send(invite.email, invite.role, true) }}>
+          <Button variant="secondary" disabled={busy || invitation.busy} onClick={() => { onResend(); void invitation.send(invite.email, invite.role, true) }}>
             Resend
           </Button>
           <Button
@@ -198,8 +199,6 @@ function Invitations({ workspaceId, invitations, busy, teamAction }: {
         </div>
       </div>
     ))}
-    {invitation.error ? <p className="app-error-text" role="alert">{invitation.error}</p> : null}
-    {invitation.result ? <div className="app-page-narrow"><InviteLink key={invitation.result.link} result={invitation.result} /></div> : null}
   </>
 }
 
