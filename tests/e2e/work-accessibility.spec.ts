@@ -50,7 +50,7 @@ test('Team and event work support keyboard use at phone width and 200% zoom layo
     await expect(dialog).toBeHidden()
     await expect(view.width < 768 ? menu : invite).toBeFocused()
 
-    await page.goto(`/app/w/${workspaceId}/settings?tab=team`)
+    await page.goto(`/app/w/${workspaceId}/team`)
     const address = `keyboard-invite-${randomUUID()}@example.test`
     await page.getByLabel('Email', { exact: true }).focus()
     if (browserName === 'webkit') await page.keyboard.insertText(address)

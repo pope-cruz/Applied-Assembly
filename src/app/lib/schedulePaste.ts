@@ -59,7 +59,6 @@ export function parseSchedulePaste(text: string, event: Pick<EventRecord, 'start
     const startsAt = resolved?.ok ? resolved.iso : null
     const endsAt = startsAt && lengthMinutes ? addMs(startsAt, lengthMinutes * 60_000) : null
     if (startsAt && endsAt) {
-      if (Date.parse(startsAt) < Date.parse(event.startsAt) || Date.parse(endsAt) > Date.parse(event.endsAt)) warnings.push('Outside event hours')
       if ([...existing, ...rows.filter((row) => row.startsAt && row.endsAt).map((row) => ({ startsAt: row.startsAt!, endsAt: row.endsAt! }))]
         .some((item) => Date.parse(item.startsAt) < Date.parse(endsAt) && Date.parse(item.endsAt) > Date.parse(startsAt))) warnings.push('Overlaps another item')
     }

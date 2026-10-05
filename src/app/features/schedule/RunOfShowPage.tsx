@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/shadcn/popover'
@@ -10,7 +10,7 @@ import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type SegmentRecord } from '../../data/types'
 import { clearRequestKey, getRequestKey } from '../../lib/idempotency'
 import { buildRunOfShowDoc, downloadRunOfShowPdf, pdfFileName } from '../../lib/runOfShowPdf'
-import { byTime, dayLabel, filterSchedule, peopleLabel, readStoredWho, resolveWho, rowTimeLabel, scheduleMarks, storeWho, type Who } from '../../lib/scheduleView'
+import { byTime, dayLabel, eventTimeLabel, filterSchedule, peopleLabel, phaseBreaks, phaseHeading, readStoredWho, resolveWho, rowTimeLabel, scheduleMarks, storeWho, teamHoursLabel, type Who } from '../../lib/scheduleView'
 import { clockToMinutes, formatClock, formatDuration, minutesToClock, parseDurationInput, parseTimeInput } from '../../lib/timeInput'
 import { addMs, eventLocalDate, resolveLocalDateTime, splitInZone } from '../../lib/timezone'
 import { layoutCalendar } from '../../lib/calendarLayout'
@@ -134,6 +134,9 @@ export function RunOfShowPage() {
   // The calendar is for desktop and tablet; phones always get the list.
   const calendar = !narrow && search.get('view') === 'calendar'
   const byPerson = search.get('cols') === 'people'
+  const breaks = phaseBreaks(visible, event)
+  const dayHours = teamHoursLabel(visible, event)
+  const dayHoursWho = who === 'everyone' ? 'Team' : who === 'mine' ? 'You' : whoName ?? 'Person'
 
   function setParams(patch: Record<string, string | null>) {
     const params = new URLSearchParams(location.search)
@@ -239,7 +242,14 @@ export function RunOfShowPage() {
           action={<Button variant="secondary" onClick={() => chooseWho('everyone')}>Show everyone</Button>} />
       ) : null}
       {segments.data && all.length === 0 && manage ? (
-        <p className="ros-empty-copy">Build the schedule for event day. Include setup, program, and cleanup.</p>
+        <p className="ros-empty-copy">Build the team’s schedule for event day. Guests see {eventTimeLabel(event)}; add setup before and cleanup after.</p>
+      ) : null}
+
+      {segments.data && dayHours ? (
+        <p className="ros-day-hours">
+          <span>{calendar ? <i className="ros-event-swatch" aria-hidden="true" /> : null}<span className="ros-day-hours-label">Event</span> {eventTimeLabel(event)}</span>
+          <span><span className="ros-day-hours-label">{dayHoursWho}</span> {dayHours}</span>
+        </p>
       ) : null}
 
       {segments.data && calendar && (visible.length > 0 || manage) ? (
@@ -251,7 +261,7 @@ export function RunOfShowPage() {
             </div>
           ) : null}
           <CalendarView
-            layout={layoutCalendar(visible, { timezone: event.timezone, days, byPerson, people: members })}
+            layout={layoutCalendar(visible, { timezone: event.timezone, days, byPerson, people: members, event })}
             showDayHeads={multiDay} marks={marks} ownerName={(segment) => peopleLabel(segment, members)}
             onOpen={(segment) => { setToast(null); setPanel((current) => ({ key: (current?.key ?? 0) + 1, segment })) }}
             onAddAt={manage ? openNewAt : undefined} />
@@ -264,7 +274,11 @@ export function RunOfShowPage() {
             <colgroup><col className="ros-col-time" /><col className="ros-col-activity" /><col className="ros-col-owner" /><col className="ros-col-notes" />{manage ? <col className="ros-col-actions" /> : null}</colgroup>
             <thead><tr><th>Time</th><th>Activity</th><th>People</th><th>Notes / cues</th>{manage ? <th className="ros-actions-heading"><span className="sr-only">Actions</span></th> : null}</tr></thead>
             <tbody>
-              {visible.map((segment, index) => editingId === segment.id ? (
+              {visible.map((segment, index) => <Fragment key={segment.id}>
+                {breaks.has(segment.id) ? (
+                  <tr className="ros-phase-row"><th scope="rowgroup" colSpan={manage ? 5 : 4}>{phaseHeading(breaks.get(segment.id)!, event)}</th></tr>
+                ) : null}
+                {editingId === segment.id ? (
                 <EditorRow key={segment.id} mode="edit" event={event} workspace={workspace} members={members} days={days}
                   segment={segment} initial={draftFromSegment(segment, event.timezone)} siblings={visible} focus
                   onCancel={() => setEditingId(null)}
@@ -274,7 +288,8 @@ export function RunOfShowPage() {
                   gapMinutes={index > 0 ? Math.round((new Date(segment.startsAt).getTime() - new Date(visible[index - 1].endsAt).getTime()) / 60_000) : 0}
                   onEdit={() => { setToast(null); setEditingId(segment.id) }}
                   onDuplicate={() => duplicate(segment)} onDelete={() => setDeleting(segment)} />
-              ))}
+                )}
+              </Fragment>)}
               {manage ? (
                 <EditorRow key={`add-${adder.key}`} mode="add" event={event} workspace={workspace} members={members} days={days}
                   initial={blankDraft(event, adder.afterIso ?? last?.endsAt, adder.seed)} siblings={visible} focus={adder.focus}
@@ -341,7 +356,6 @@ function ReadRow({ segment, event, members, manage, showDates, mark, gapMinutes,
       {time.date ? <span className="ros-row-date">{time.date}</span> : null}
       <span className="ros-readable-time">{time.range}</span>
       {gapMinutes > 0 ? <span className="ros-timing-note">{formatDuration(gapMinutes)} gap before</span> : null}
-      {segment.outOfRange ? <span className="ros-timing-note">Outside event hours</span> : null}
     </td>
     <td data-label="Activity">
       {manage
@@ -397,7 +411,6 @@ function useSegmentEditor({ mode, event, workspace, days, segment, initial, sibl
   // An untouched add row is a suggestion, not a plan; warn only once someone starts typing.
   const warn = mode === 'edit' || dirty
   const overlap = warn && startIso && endIso && siblings.some((item) => item.id !== segment?.id && item.startsAt < endIso && item.endsAt > startIso)
-  const outside = warn && startIso && endIso && (startIso < event.startsAt || endIso > event.endsAt)
   const dayOptions = days.includes(draft.day) ? days : [...days, draft.day].sort()
 
   function update(patch: Partial<Draft>) {
@@ -434,7 +447,7 @@ function useSegmentEditor({ mode, event, workspace, days, segment, initial, sibl
     }
   }
 
-  return { draft, update, busy, error, dirty, label, startMinutes, lengthMinutes, resolution, endIso, endsNextDay, overlap, outside, dayOptions, timeChanged, shiftLater, setShiftLater, save }
+  return { draft, update, busy, error, dirty, label, startMinutes, lengthMinutes, resolution, endIso, endsNextDay, overlap, dayOptions, timeChanged, shiftLater, setShiftLater, save }
 }
 
 function EditorRow({ mode, event, workspace, members, days, segment, initial, siblings, focus, onCancel, onSaved }: EditorInput & {
@@ -443,7 +456,7 @@ function EditorRow({ mode, event, workspace, members, days, segment, initial, si
   onCancel: () => void
 }) {
   const editor = useSegmentEditor({ mode, event, workspace, days, segment, initial, siblings, onSaved })
-  const { draft, update, busy, error, dirty, label, startMinutes, lengthMinutes, resolution, endIso, endsNextDay, overlap, outside, dayOptions, timeChanged, shiftLater, setShiftLater, save } = editor
+  const { draft, update, busy, error, dirty, label, startMinutes, lengthMinutes, resolution, endIso, endsNextDay, overlap, dayOptions, timeChanged, shiftLater, setShiftLater, save } = editor
   const titleRef = useRef<HTMLInputElement>(null)
 
   useLayoutEffect(() => {
@@ -510,11 +523,10 @@ function EditorRow({ mode, event, workspace, members, days, segment, initial, si
         </div>
       </td>
     </tr>
-    {error || overlap || outside || timeChanged ? <tr className="ros-feedback-row"><td className="ros-row-feedback" colSpan={5}>
+    {error || overlap || timeChanged ? <tr className="ros-feedback-row"><td className="ros-row-feedback" colSpan={5}>
       {timeChanged ? <label><input type="checkbox" checked={shiftLater} disabled={busy} onChange={(change) => setShiftLater(change.target.checked)} /> Also shift later items</label> : null}
       {error ? <p className="app-error-text" role="alert">{error}</p> : null}
       {!error && overlap ? <span className="ros-timing-note">Overlaps another item. You can still save it.</span> : null}
-      {!error && outside ? <span className="ros-timing-note">Outside event hours. Fine for setup and cleanup.</span> : null}
     </td></tr> : null}
   </>
 }
@@ -621,7 +633,7 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
   onRemove: (segment: SegmentRecord) => void
 }) {
   const mode = segment ? 'edit' : 'add'
-  const { draft, update, busy, error, dirty, label, startMinutes, resolution, endIso, endsNextDay, overlap, outside, dayOptions, timeChanged, shiftLater, setShiftLater, save } =
+  const { draft, update, busy, error, dirty, label, startMinutes, resolution, endIso, endsNextDay, overlap, dayOptions, timeChanged, shiftLater, setShiftLater, save } =
     useSegmentEditor({ mode, event, workspace, days, segment, initial, siblings, onSaved })
   const [discard, setDiscard] = useState(false)
   const close = () => (dirty ? setDiscard(true) : onClose())
@@ -665,7 +677,6 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
       {timeChanged ? <label className="app-field"><span><input type="checkbox" checked={shiftLater} disabled={busy} onChange={(change) => setShiftLater(change.target.checked)} /> Also shift later items</span></label> : null}
       {error ? <p className="app-error-text" role="alert">{error}</p> : null}
       {!error && overlap ? <p className="ros-timing-note">Overlaps another item. You can still save it.</p> : null}
-      {!error && outside ? <p className="ros-timing-note">Outside event hours. Fine for setup and cleanup.</p> : null}
       {discard ? <div role="alert" className="app-banner">
         <p>Discard your changes?</p>
         <div className="app-toolbar">
@@ -779,7 +790,8 @@ function PasteSchedule({ event, workspace, members, existing, onClose, onSaved }
     try {
       const saved = await pasteSchedule({ workspaceId: workspace.id, eventId: event.id,
         rows: preview.rows.map((row) => ({ title: row.title, startsAt: row.startsAt!, endsAt: row.endsAt!, personIds: row.personIds, instructions: row.instructions })),
-        ackWarnings, requestKey: getRequestKey(scope) })
+        // Overlaps were acknowledged above; items before or after the event are ordinary setup and cleanup.
+        ackWarnings: true, requestKey: getRequestKey(scope) })
       clearRequestKey(scope)
       await onSaved(saved.length)
     } catch (caught) { setError(toAppError(caught).message) }
@@ -806,7 +818,7 @@ function PasteSchedule({ event, workspace, members, existing, onClose, onSaved }
           </li>)}</ol>
         </div> : null}
         {warned ? <label className="app-field"><span><input type="checkbox" checked={ackWarnings} disabled={busy}
-          onChange={(change) => setAckWarnings(change.target.checked)} /> I reviewed the overlap and outside-hours warnings</span></label> : null}
+          onChange={(change) => setAckWarnings(change.target.checked)} /> I reviewed the overlap warnings</span></label> : null}
         {error ? <p className="app-error-text" role="alert">{error}</p> : null}
       </div>
       <div className="app-panel-footer"><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>

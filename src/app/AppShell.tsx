@@ -4,7 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getWorkspace, listMyWorkspaces, type WorkspaceSummary } from './data/api'
 import { toAppError } from './data/errors'
-import { canAdminWorkspace, canManageEvents, canSeeAttendance } from './data/types'
+import { canAdminWorkspace, canManageEvents, canSeeAttendance, roleLabel } from './data/types'
 import { useSession } from './features/auth/SessionProvider'
 import { InviteDialog } from './features/workspaces/InviteDialog'
 import { rememberWorkspace, workspacePath } from './lib/paths'
@@ -139,7 +139,7 @@ export function AppShell() {
         >
           {workspaceOptions.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.name}
+              {item.name} · {roleLabel(item.role)}
             </option>
           ))}
           <option value="__create">Create workspace</option>
@@ -162,6 +162,9 @@ export function AppShell() {
             People
           </NavLink>
         ) : null}
+        <NavLink className="app-nav-item" to={workspacePath(workspaceId, 'team')}>
+          Team
+        </NavLink>
       </nav>
       <div className="app-sidebar-footer">
         {canAdminWorkspace(role) ? (

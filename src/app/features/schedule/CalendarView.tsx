@@ -30,6 +30,8 @@ export function CalendarView({ layout, showDayHeads, marks, ownerName, onOpen, o
   const height = (endMinute - startMinute) * PX_PER_MINUTE
   const hours = Array.from({ length: (endMinute - startMinute) / 60 + 1 }, (_, index) => startMinute + index * 60)
   const showPeople = columns.some((column) => column.personId !== null)
+  // Blocks cover the shading inside columns, so a one-day grid also marks the event's hours in the gutter.
+  const gutterBand = columns.length > 0 && columns.every((column) => column.day === columns[0].day) ? columns[0].eventHours : null
   const blocks = columns
     .flatMap((column, columnIndex) => column.blocks.map((block) => ({ ...block, columnIndex, column })))
     .sort((a, b) => a.start - b.start || a.columnIndex - b.columnIndex || a.lane - b.lane)
@@ -58,11 +60,23 @@ export function CalendarView({ layout, showDayHeads, marks, ownerName, onOpen, o
       <div className="cal-body" style={{ height }}>
         <div className="cal-hours" aria-hidden="true">
           {hours.map((minute) => <span key={minute} style={{ top: (minute - startMinute) * PX_PER_MINUTE }}>{hourLabel(minute)}</span>)}
+          {gutterBand ? <i className="cal-event-gutter" style={{
+            top: Math.max(0, gutterBand.start - startMinute) * PX_PER_MINUTE,
+            height: (Math.min(endMinute, gutterBand.end) - Math.max(startMinute, gutterBand.start)) * PX_PER_MINUTE,
+          }} /> : null}
         </div>
         <div className="cal-grid">
           {columns.map((column, index) => (
             <div key={column.key} className={`cal-col${onAddAt ? ' cal-col-add' : ''}`} onClick={(click) => emptyClick(click, index)}
-              title={onAddAt ? 'Click empty time to add an item' : undefined} />
+              title={onAddAt ? 'Click empty time to add an item' : undefined}>
+              {column.eventHours ? (() => {
+                const top = Math.max(0, column.eventHours.start - startMinute) * PX_PER_MINUTE
+                const bottom = Math.min(endMinute, column.eventHours.end) - startMinute
+                return bottom * PX_PER_MINUTE > top
+                  ? <div className="cal-event-band" aria-hidden="true" style={{ top, height: bottom * PX_PER_MINUTE - top }} />
+                  : null
+              })() : null}
+            </div>
           ))}
           <ol className="cal-blocks" aria-label="Schedule in time order">
             {blocks.map((block) => {

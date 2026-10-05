@@ -24,6 +24,12 @@ describe('parseSchedulePaste', () => {
     expect(result.rows[1].warnings).toContain('Overlaps another item')
   })
 
+  it('treats setup before and cleanup after the event as ordinary rows', () => {
+    const result = parseSchedulePaste('3p + 2h,Load in,Sam,\n10:30p,Pack up,Ana,', event, members, [])
+    expect(result.rows.map((row) => row.warnings)).toEqual([[], []])
+    expect(result.rows.map((row) => row.errors)).toEqual([[], []])
+  })
+
   it('does not silently resolve a repeated fall-back time', () => {
     const fall = { startsAt: '2026-11-01T04:00:00Z', endsAt: '2026-11-01T08:00:00Z', timezone: 'America/New_York' }
     expect(parseSchedulePaste('1:30a,Check-in,Sam,', fall, members, []).rows[0].errors)

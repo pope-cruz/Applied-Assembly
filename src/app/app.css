@@ -852,6 +852,10 @@
   text-align: left;
 }
 .brie-app .ros-schedule-table td { padding: 12px 10px; border-bottom: 1px solid var(--app-border); vertical-align: top; }
+.brie-app .ros-schedule-table .ros-phase-row th { padding: 16px 10px 6px; background: none; color: var(--app-ink); font-size: 13px; font-weight: 500; }
+.brie-app .ros-schedule-table tbody > tr.ros-phase-row:hover { background: none; }
+.brie-app .ros-day-hours { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.brie-app .ros-day-hours-label { color: var(--app-muted); }
 .brie-app .ros-schedule-table tbody > tr:not(.ros-feedback-row):hover { background: var(--app-subtle); }
 .brie-app .ros-editor-row,
 .brie-app .ros-schedule-table tbody > tr.ros-editor-row:hover { background: var(--app-subtle); }
@@ -933,6 +937,7 @@
   .brie-app .ros-schedule-table thead { display: none; }
   .brie-app .ros-schedule-table tr:not(.ros-feedback-row) { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--app-border); }
   .brie-app .ros-schedule-table td { display: block; padding: 7px 0; border: 0; }
+  .brie-app .ros-schedule-table .ros-phase-row th { display: block; grid-column: 1 / -1; padding: 16px 0 4px; border-bottom: 0; }
   .brie-app .ros-schedule-table td::before { display: block; margin-bottom: 5px; color: var(--app-muted); font-size: 12px; line-height: 18px; font-weight: 500; content: attr(data-label); }
   .brie-app .ros-schedule-table td:not(.ros-actions-cell) { grid-column: 1 / -1; }
   .brie-app .ros-schedule-table .ros-actions-cell { position: absolute; right: 0; }
@@ -1068,7 +1073,11 @@
 .brie-app .cal-hours span { position: absolute; right: 8px; transform: translateY(-50%); color: var(--app-muted); font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brie-app .cal-hours span:first-child { transform: none; }
 .brie-app .cal-grid { position: relative; display: grid; grid-template-columns: repeat(var(--cal-cols), minmax(0, 1fr)); background-image: linear-gradient(to bottom, var(--app-border) 1px, transparent 1px); background-size: 100% 96px; border-bottom: 1px solid var(--app-border); }
-.brie-app .cal-col { border-left: 1px solid var(--app-border); }
+.brie-app .cal-col { position: relative; border-left: 1px solid var(--app-border); }
+/* The event's own hours; time outside it is the team's setup and cleanup. */
+.brie-app .cal-event-band { position: absolute; left: 0; right: 0; border-top: 1px solid var(--app-control-border); border-bottom: 1px solid var(--app-control-border); background: var(--app-hover); pointer-events: none; }
+.brie-app .cal-event-gutter { position: absolute; right: 0; width: 4px; border-radius: 2px; background: var(--app-primary); }
+.brie-app .ros-event-swatch { display: inline-block; width: 4px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--app-primary); vertical-align: -1px; }
 .brie-app .cal-col-add { cursor: copy; }
 .brie-app .cal-col-add:hover { background: var(--app-subtle); }
 .brie-app .cal-blocks { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }

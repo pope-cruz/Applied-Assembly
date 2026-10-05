@@ -43,6 +43,8 @@ export type Invitation = {
 
 export type TeamInvitation = Pick<Invitation, 'id' | 'email' | 'role' | 'expiresAt'> & {
   expired: boolean
+  /** The invited person turned it down; it stays listed until the owner resends or revokes it. */
+  declined?: boolean
 }
 
 export type EventRecord = {

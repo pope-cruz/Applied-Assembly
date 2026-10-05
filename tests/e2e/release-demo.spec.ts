@@ -281,7 +281,7 @@ test('4. owner creates organizer and member invitations', async () => {
   const inviteDialog = ownerPage.getByRole('dialog', { name: /^Invite to / })
   await expect(inviteDialog.getByLabel('Email', { exact: true })).toBeVisible()
   await inviteDialog.getByRole('link', { name: 'Manage team' }).click()
-  await expect(ownerPage).toHaveURL(/\/settings\?tab=team$/)
+  await expect(ownerPage).toHaveURL(/\/team$/)
   await expect(inviteDialog).toBeHidden()
   await ownerPage.getByLabel('Email', { exact: true }).fill(ORGANIZER)
   await ownerPage.getByLabel('Role', { exact: true }).selectOption('organizer')
@@ -677,7 +677,7 @@ test('14. another workspace cannot read this one', async ({ browser }) => {
 })
 
 test('15. removing the member revokes access on their next request and keeps history', async () => {
-  await ownerPage.goto(`/app/w/${state.workspaceId}/settings?tab=team`)
+  await ownerPage.goto(`/app/w/${state.workspaceId}/team`)
   const memberRow = ownerPage.locator('.app-team-row', { hasText: MEMBER })
   await memberRow.getByRole('button', { name: 'Remove' }).click()
   const dialog = ownerPage.getByRole('dialog')
@@ -756,19 +756,22 @@ test('17. pasted and shared schedule items shift together and appear on Home', a
 
 test('18. ownership transfer and role changes refresh both open accounts', async () => {
   test.setTimeout(120_000)
-  await ownerPage.goto(`/app/w/${state.workspaceId}/settings?tab=team`)
+  await ownerPage.goto(`/app/w/${state.workspaceId}/team`)
   const organizerRow = ownerPage.locator('.app-team-row', { hasText: ORGANIZER })
   await organizerRow.getByRole('button', { name: 'Make owner' }).click()
   const transfer = ownerPage.getByRole('dialog')
   await expect(transfer).toContainText('You will become an organizer')
   await transfer.getByRole('button', { name: 'Transfer ownership' }).click()
-  await expect(ownerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/home`))
+  // Team is open to every role, so the former owner stays on it without the owner's controls.
+  await expect(ownerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/team`))
+  await expect(ownerPage.getByRole('button', { name: 'Make owner' })).toHaveCount(0)
+  await expect(ownerPage.getByRole('button', { name: `Leave Campus Events QA ${STAMP}` })).toBeVisible()
   await expect(ownerPage.locator('.app-sidebar').getByRole('link', { name: 'Settings' })).toHaveCount(0)
 
   await organizerPage.bringToFront()
   await expect(organizerPage.locator('.app-sidebar').getByRole('link', { name: 'Settings' })).toBeVisible({ timeout: 20_000 })
-  await organizerPage.goto(`/app/w/${state.workspaceId}/settings?tab=team`)
-  await expect(organizerPage.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await organizerPage.goto(`/app/w/${state.workspaceId}/team`)
+  await expect(organizerPage.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
 
   await ownerPage.goto(eventUrl())
   await expect(ownerPage.getByRole('button', { name: 'Edit details' })).toBeVisible()
