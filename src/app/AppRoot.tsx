@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet } from 'react-router-dom'
 import './app.css'
 import { SessionProvider } from './features/auth/SessionProvider'
+import { useDarkTheme } from './lib/theme'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -14,8 +15,9 @@ const queryClient = new QueryClient({
 })
 
 export function AppRoot() {
+  const dark = useDarkTheme()
   return (
-    <div className="brie-app">
+    <div className={dark ? 'brie-app dark' : 'brie-app'}>
       <QueryClientProvider client={queryClient}>
         <SessionProvider>
           <Outlet />

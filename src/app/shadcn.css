@@ -35,6 +35,24 @@
   --input: #858585;
   --ring: #343434;
 }
+.brie-app.dark {
+  --background: #171717;
+  --foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #171717;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #ededed;
+  --muted: #1f1f1f;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #ededed;
+  --popover: #171717;
+  --popover-foreground: #ededed;
+  --destructive: #f08a8a;
+  --border: #2e2e2e;
+  --input: #6e6e6e;
+  --ring: #d4d4d4;
+}
 .brie-app [data-slot="button"],
 .brie-app [data-slot="input"],
 .brie-app [data-slot="select-trigger"] { box-shadow: none; }

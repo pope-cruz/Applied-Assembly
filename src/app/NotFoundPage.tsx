@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
+import { useDarkTheme } from './lib/theme'
 
 export function NotFoundPage() {
+  const dark = useDarkTheme()
   return (
-    <div className="brie-app">
+    <div className={dark ? 'brie-app dark' : 'brie-app'}>
       <div className="app-page">
         <h1 className="app-h1">Page not found</h1>
         <p className="app-lede">That address isn’t a Brie page.</p>

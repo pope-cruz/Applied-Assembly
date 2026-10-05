@@ -8,6 +8,7 @@ import { canAdminWorkspace, canManageEvents, canSeeAttendance } from './data/typ
 import { useSession } from './features/auth/SessionProvider'
 import { InviteDialog } from './features/workspaces/InviteDialog'
 import { rememberWorkspace, workspacePath } from './lib/paths'
+import { setThemePreference, useThemePreference, type ThemePreference } from './lib/theme'
 import { Button, ErrorRetry } from './components/ui'
 
 export function AppShell() {
@@ -186,6 +187,7 @@ export function AppShell() {
             Settings
           </NavLink>
         ) : null}
+        <ThemeSwitcher />
         <p className="app-meta" style={{ padding: '8px' }}>
           {workspace.data.displayName || user.email}
         </p>
@@ -231,6 +233,31 @@ export function AppShell() {
         {signOutError ? <p className="app-banner" role="alert">{signOutError}</p> : null}
         <Outlet context={workspace.data} />
       </div>
+    </div>
+  )
+}
+
+const themeOptions: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
+function ThemeSwitcher() {
+  const preference = useThemePreference()
+  return (
+    <div className="app-theme-switcher" role="group" aria-label="Appearance">
+      {themeOptions.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={preference === option.value}
+          title={option.value === 'system' ? 'Match your device' : undefined}
+          onClick={() => setThemePreference(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   )
 }
