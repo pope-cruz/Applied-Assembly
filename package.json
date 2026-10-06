@@ -28,6 +28,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.45.0",
+    "motion": "^14.0.0",
     "papaparse": "^5.7.0",
     "pdfmake": "^0.3.11",
     "radix-ui": "^1.6.7",

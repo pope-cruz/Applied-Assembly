@@ -57,7 +57,7 @@ async function contrastRatio(page: Page, selector: string) {
 
 test.describe('landing page', () => {
   for (const viewport of VIEWPORTS) {
-    test(`renders the approved landing without horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    test(`renders the landing without horizontal overflow at ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.goto('/')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -72,6 +72,30 @@ test.describe('landing page', () => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    // Mockups hold their finished state instead of animating toward it.
+    await page.locator('#assistant').scrollIntoViewIfNeeded()
+    await expect(page.locator('#assistant').getByText('Accept draft')).toBeVisible()
+  })
+
+  test('sends every call to action to sign-in and every section link to a section', async ({ page }) => {
+    await page.goto('/')
+    const startFree = page.getByRole('link', { name: 'Start free' })
+    await expect(startFree.first()).toBeVisible()
+    for (const link of await startFree.all()) await expect(link).toHaveAttribute('href', '/app/sign-in')
+    const anchors = await page.locator('a[href^="#"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
+    expect(anchors.length).toBeGreaterThan(0)
+    for (const anchor of anchors) await expect(page.locator(anchor)).toHaveCount(1)
+  })
+
+  test('switches assistant examples from the keyboard', async ({ page }) => {
+    await page.goto('/')
+    const examples = page.getByRole('group', { name: 'Example requests' })
+    const hackNight = examples.getByRole('button', { name: 'Hack night' })
+    await hackNight.focus()
+    await page.keyboard.press('Enter')
+    await expect(hackNight).toHaveAttribute('aria-pressed', 'true')
+    await expect(examples.getByRole('button', { name: 'Founder dinner' })).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('#assistant').getByText(/spring hack night from last fall/i).first()).toBeAttached()
   })
 })
 

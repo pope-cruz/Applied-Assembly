@@ -1,6 +1,6 @@
 # Local setup
 
-The public landing page at `/` is unchanged. The application lives under `/app`.
+The public landing page is at `/`. The application lives under `/app`.
 
 ## Prerequisites
 

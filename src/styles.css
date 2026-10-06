@@ -10,6 +10,10 @@
   --color-moss: #536349;
   --color-sage: #687067;
   --color-rule: #E7EAE6;
+  --color-paper: #F4F5F2;
+  --color-mint: #94FFAF;
+  --color-lime: #EAFF94;
+  --color-forest: #0E2416;
 
   --text-hero: 64px;
   --text-hero--line-height: 68px;
@@ -37,4 +41,32 @@ body {
   font-family: var(--font-sans);
   font-synthesis: none;
   overflow-wrap: anywhere;
+}
+
+/* Landing: the event-type strip scrolls endlessly; reduced motion holds it still. */
+@keyframes landing-marquee {
+  to { transform: translateX(-50%); }
+}
+
+.landing-marquee {
+  animation: landing-marquee 40s linear infinite;
+}
+
+.landing-fade-edges {
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+@keyframes landing-caret {
+  50% { opacity: 0; }
+}
+
+.landing-caret {
+  animation: landing-caret 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee,
+  .landing-caret {
+    animation: none;
+  }
 }

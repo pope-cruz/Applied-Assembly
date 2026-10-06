@@ -35,7 +35,14 @@ Operational, intentional, calm. Use direct language: “Assign task,” “Add s
 
 ## Surface boundary
 
-The existing public landing page is approved. Preserve its Helvetica Neue typography, editorial vineyard imagery, restrained composition, existing content, and “Run events your way” positioning. Do not apply application styling rules to it.
+The public landing page at `/` sells the product by showing it. Keep “Run events your way,” Helvetica Neue, the dithered vineyard image as the brand frame, and the green palette. Every section pairs a short two-tone claim (the claim in ink, the explanation in sage) with an animated drawing of a real Brie screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. Rules:
+
+- Show only what Brie does today, with fictional workspaces, people, and counts. No customer logos, testimonials, or metrics until they are real and permitted.
+- Mockups are decorative (`aria-hidden`); the surrounding text must carry the meaning on its own.
+- Animations play only while on screen and loop. Under reduced motion they hold their finished state, and shaders stop.
+- Every call to action goes to `/app/sign-in`; sign-up is open and free.
+
+Application styling rules do not apply to it, and its large headings, gradients, and shaders never move into `/app`.
 
 For the authenticated application, the primary reference is the desktop product interface presented on [aside.com](https://aside.com/). Borrow compact navigation, quiet surfaces, and disciplined component proportions. Do not borrow its brand, browser controls, AI functionality, or marketing composition.
 
