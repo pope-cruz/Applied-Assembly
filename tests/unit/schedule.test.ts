@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   paste: vi.fn(),
   remove: vi.fn(),
+  purge: vi.fn(),
   segments: [] as Array<Record<string, unknown>>,
   members: [] as Array<Record<string, unknown>>,
   search: '',
@@ -30,7 +31,8 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: string[] }) => ({ data: queryKey[0] === 'team' ? { members: state.members } : state.segments, refetch: vi.fn() }),
 }))
 vi.mock('../../src/app/data/api', () => ({
-  listSegments: vi.fn(), listTeam: vi.fn(), removeSegment: (...args: unknown[]) => state.remove(...args), restoreSegment: vi.fn(), saveTeamBriefing: vi.fn(),
+  listSegments: vi.fn(), listTeam: vi.fn(), removeSegment: (...args: unknown[]) => state.remove(...args), restoreSegment: vi.fn(),
+  deleteSegment: (...args: unknown[]) => state.purge(...args), saveTeamBriefing: vi.fn(),
   saveSegment: (...args: unknown[]) => state.save(...args),
   pasteSchedule: (...args: unknown[]) => state.paste(...args),
 }))
@@ -76,6 +78,7 @@ beforeEach(async () => {
   state.navigate.mockReset().mockImplementation((to: { search: string }) => { state.search = to.search })
   localStorage.clear()
   state.remove.mockReset().mockResolvedValue(undefined)
+  state.purge.mockReset().mockResolvedValue(undefined)
   state.save.mockReset().mockImplementation(async (input) => segment({
     id: 'saved', title: input.title, startsAt: input.startsAt, endsAt: input.endsAt,
     people: input.personIds.map((id: string) => ({ id, name: id, former: false })), instructions: input.instructions, version: 1,
@@ -221,6 +224,35 @@ describe('run of show rows', () => {
     expect(host.textContent).toContain('Remove “Doors open”?')
     await act(async () => { button('Remove item')!.click() })
     expect(state.remove).toHaveBeenCalledWith('workspace', 'segment', 3)
+  })
+
+  it('opens a row for editing from anywhere on it, but not from its actions menu', async () => {
+    state.segments = [segment({})]
+    await render()
+    await act(async () => { host.querySelector<HTMLElement>('.ros-row-menu summary')!.click() })
+    expect(host.querySelector('[aria-label="Start for Doors open"]')).toBeNull()
+    await act(async () => { host.querySelector<HTMLElement>('.ros-readable-notes')!.click() })
+    expect(field('Start for Doors open').value).toBe('7:30 PM')
+  })
+
+  it('does not open rows for people who cannot edit', async () => {
+    state.role = 'member'
+    state.segments = [segment({})]
+    await render()
+    await act(async () => { host.querySelector<HTMLElement>('.ros-readable-notes')!.click() })
+    expect(host.querySelector('[aria-label="Start for Doors open"]')).toBeNull()
+  })
+
+  it('deletes a removed item for good only after confirmation', async () => {
+    state.segments = [segment({}), segment({ id: 'gone', title: 'Raffle', removedAt: '2026-09-01T00:00:00Z', version: 5 })]
+    await render()
+    expect(host.querySelector('.ros-removed')!.textContent).toContain('Raffle')
+    await act(async () => { host.querySelector<HTMLElement>('[aria-label="Delete Raffle"]')!.click() })
+    expect(state.purge).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Delete “Raffle”?')
+    await act(async () => { button('Delete item')!.click() })
+    expect(state.purge).toHaveBeenCalledWith('workspace', 'gone', 5)
+    expect(host.textContent).toContain('Deleted “Raffle”.')
   })
 })
 

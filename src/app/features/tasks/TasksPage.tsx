@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, Field, SkeletonRows } from '../../components/ui'
-import { listEventTasks, listRemovedTasks, listTeam, removeTask, restoreTask, saveTask, setTaskStatus } from '../../data/api'
+import { deleteTask, listEventTasks, listRemovedTasks, listTeam, removeTask, restoreTask, saveTask, setTaskStatus } from '../../data/api'
 import type { WorkspaceSummary } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type TaskRecord } from '../../data/types'
@@ -72,6 +72,8 @@ export function EventTasksPage() {
   const sheetReturnFocus = useRef<HTMLElement | null>(null)
   const addTrigger = useRef<HTMLButtonElement | null>(null)
   const [undo, setUndo] = useState<TaskRecord | null>(null)
+  const [purging, setPurging] = useState<TaskRecord | null>(null)
+  const [purgeBusy, setPurgeBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const ctx: Ctx = { workspace, event, today, members }
 
@@ -129,6 +131,22 @@ export function EventTasksPage() {
       setUndo(null)
     } catch (caught) {
       setActionError(toAppError(caught).message)
+    }
+    await refresh()
+  }
+
+  async function purge() {
+    if (!purging) return
+    setPurgeBusy(true)
+    setActionError(null)
+    try {
+      await deleteTask(workspace.id, purging.id, purging.version)
+      if (undo?.id === purging.id) setUndo(null)
+      setPurging(null)
+    } catch (caught) {
+      setActionError(toAppError(caught).message)
+    } finally {
+      setPurgeBusy(false)
     }
     await refresh()
   }
@@ -194,10 +212,16 @@ export function EventTasksPage() {
           <summary>Removed items ({removed.data.length})</summary>
           {removed.data.map((task) => (
             <div key={task.id} className="ros-removed-row"><span>{task.title}</span>
-              <Button variant="secondary" onClick={() => restore(task)}>Restore</Button></div>
+              <div className="ros-removed-actions">
+                <Button variant="secondary" onClick={() => restore(task)}>Restore</Button>
+                <Button variant="quiet" className="ros-delete-action" aria-label={`Delete ${task.title}`} onClick={() => setPurging(task)}>Delete</Button>
+              </div></div>
           ))}
         </details>
       ) : null}
+
+      {purging ? <ConfirmDialog title={`Delete “${purging.title}”?`} body="It will be deleted for good. This can’t be undone."
+        actionLabel="Delete to-do" danger pending={purgeBusy} onCancel={() => setPurging(null)} onConfirm={purge} /> : null}
 
       {sheet ? (
         <TaskSheet key={sheet === 'new' ? 'new' : sheet.id} ctx={ctx} task={sheet === 'new' ? null : sheet}
@@ -398,12 +422,21 @@ function ReadRow({ ctx, task, startOpen, archived, onOpen, onSaved, onRefresh }:
   const check = useCheck(ctx, task, task.version, onSaved, () => undefined)
   const notesId = `todo-notes-${task.id}`
   const meta = [personLabel(task), task.dueDate ? formatDueDate(task.dueDate, ctx.today) : null].filter(Boolean).join(' · ')
+  const titleButton = useRef<HTMLButtonElement>(null)
+  // Tapping anywhere on the row edits it; the title stays the keyboard target.
+  function openFromRow(click: MouseEvent<HTMLDivElement>) {
+    if (!onOpen || !titleButton.current) return
+    if ((click.target as HTMLElement).closest('button, a, input, select, textarea, summary, details')) return
+    if (window.getSelection()?.toString()) return
+    onOpen(titleButton.current)
+  }
   return (
-    <div id={`todo-${task.id}`} role="listitem" className="todo-row" data-done={task.status === 'done' ? '' : undefined}>
+    <div id={`todo-${task.id}`} role="listitem" className={onOpen ? 'todo-row todo-row-openable' : 'todo-row'} data-done={task.status === 'done' ? '' : undefined}
+      onClick={onOpen ? openFromRow : undefined}>
       <div className="todo-read">
         {check.box}
         <div className="todo-read-body">
-          {onOpen ? <button type="button" className="todo-title-button" onClick={(click) => onOpen(click.currentTarget)}><span className="sr-only">Edit </span>{task.title}</button>
+          {onOpen ? <button ref={titleButton} type="button" className="todo-title-button" onClick={(click) => onOpen(click.currentTarget)}><span className="sr-only">Edit </span>{task.title}</button>
             : task.notes ? <button type="button" className="todo-title-button" aria-expanded={notesOpen} aria-controls={notesId} onClick={() => setNotesOpen((value) => !value)}>{task.title}</button>
               : <span className="todo-title-text">{task.title}</span>}
           <span className="todo-meta">

@@ -54,7 +54,7 @@ Exactly one owner. Ownership transfer to an active teammate is atomic and demote
 - Schedule order is time order: start, then end, then creation. There is no manual reordering; moving an item means changing its time. A new item starts where the item before it ends.
 - Changing a schedule item’s start or duration moves only that item unless the organizer chooses “Also shift later items” when saving, which moves every later item by the same amount. The choice is offered per save and is never the default.
 - Duplicate event requires a new title and start/end. Copy description/location, team briefing, to-do titles/notes, and schedule titles/notes/durations/offsets. Reset status to Draft, to-dos to not done, lead and all people to none, to-do dates to none; copy no attendance, imports, or audit records. New schedule times are calculated from the new start by elapsed offsets; show an out-of-range warning if the chosen event end is earlier than copied schedule items.
-- No hard-delete event action in MVP. Individual to-dos and schedule items support reversible removal via Undo or a “Removed items” disclosure in their section; organizer restores them. Attendee identity correction uses batch reversion and corrected reimport; no fuzzy identity merge UI.
+- No hard-delete event action in MVP. Individual to-dos and schedule items support reversible removal via Undo or a “Removed items” disclosure in their section; organizers restore them there, or delete them for good after a confirmation. Attendee identity correction uses batch reversion and corrected reimport; no fuzzy identity merge UI.
 
 ### Release criteria
 
@@ -176,7 +176,7 @@ No tabs, preview widgets, or KPI tiles. A compact sticky jump bar (Before · Day
 
 **Before layout:** a sheet-style list with four columns: done checkbox, To-do (title, 200), Date (optional), Person (one optional active teammate). Notes (2,000 characters) expand beneath a row on click or Space on the row’s notes toggle. Order: not done with overdue dates first, then by date, then undated in creation order; done items collapse into “Done (3)” at the end. Filter: Everyone / Mine.
 
-**Sheet-style entry (organizers, desktop):** the last row is always an empty “Add a to-do” row. Typing a title and pressing Enter saves it and starts another; Tab moves across fields; Escape reverts the current row. Date accepts typed shortcuts (“fri,” “10/17”) and shows the resolved date. Pasting several lines into a title cell creates one to-do per line after a confirmation that states the count. Remove is in the row menu with Undo; removed items stay restorable from “Removed items.”
+**Sheet-style entry (organizers, desktop):** the last row is always an empty “Add a to-do” row. Typing a title and pressing Enter saves it and starts another; Tab moves across fields; Escape reverts the current row. Date accepts typed shortcuts (“fri,” “10/17”) and shows the resolved date. Pasting several lines into a title cell creates one to-do per line after a confirmation that states the count. Remove is in the row menu with Undo; removed items stay restorable from “Removed items,” where an organizer can also delete one for good.
 
 **Members:** read-only rows; they can check off or reopen their own to-dos only. A removed person displays “Former member” and no longer counts as Mine.
 
@@ -204,7 +204,7 @@ No tabs, preview widgets, or KPI tiles. A compact sticky jump bar (Before · Day
 
 **PDF:** Download PDF asks Everyone or a person (default: the current filter) and generates a PDF in the browser: event title, date, zone, location, the team briefing, then the list view for that filter with page headers and footers (“Welcome night · Mine: Sam · page 2 of 3 · generated Oct 18, 4:05 PM EDT”). Items never split across pages. Available to every role. No server storage and no share link.
 
-**Editing an item:** rows are read-only. Clicking a row’s title (or a calendar block) turns that row into its editor with the same four fields and Save/Cancel; Enter saves, Escape cancels, and only one row is open at a time. The row menu offers Edit, Duplicate (prefills the add row to start when the original ends), and Remove. Removal is restorable from “Removed items.”
+**Editing an item:** rows are read-only. Clicking anywhere on a row outside its menu (or a calendar block) turns that row into its editor with the same four fields and Save/Cancel (the title stays the keyboard target); Enter saves, Escape cancels, and only one row is open at a time. The row menu offers Edit, Duplicate (prefills the add row to start when the original ends), and Remove. Removal is restorable from “Removed items,” where an organizer can also delete an item for good.
 
 **Empty:** “Build the schedule for event day” + Add item, helper “Include setup, program, and cleanup.” Members see “The schedule hasn’t been added yet.” Mine with no items: “Nothing on the schedule for you” + Show everyone.
 

@@ -437,6 +437,15 @@ export async function restoreTask(workspaceId: string, taskId: string, version: 
   })
 }
 
+/** Deletes a removed to-do for good. */
+export async function deleteTask(workspaceId: string, taskId: string, version: number) {
+  return rpc<void>('delete_task', {
+    p_workspace_id: workspaceId,
+    p_task_id: taskId,
+    p_expected_version: version,
+  })
+}
+
 export async function listRemovedTasks(workspaceId: string, eventId: string) {
   return rpc<TaskRecord[]>('list_removed_tasks', {
     p_workspace_id: workspaceId,
@@ -511,6 +520,15 @@ export async function removeSegment(workspaceId: string, segmentId: string, vers
 
 export async function restoreSegment(workspaceId: string, segmentId: string, version: number) {
   return rpc<SegmentRecord>('restore_segment', {
+    p_workspace_id: workspaceId,
+    p_segment_id: segmentId,
+    p_expected_version: version,
+  })
+}
+
+/** Deletes a removed schedule item for good. */
+export async function deleteSegment(workspaceId: string, segmentId: string, version: number) {
+  return rpc<void>('delete_segment', {
     p_workspace_id: workspaceId,
     p_segment_id: segmentId,
     p_expected_version: version,
