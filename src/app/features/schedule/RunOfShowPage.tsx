@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/shadcn/popover'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, SkeletonRows } from '../../components/ui'
-import { getEventVenue, getVenue, listSegments, listTeam, pasteSchedule, removeSegment, restoreSegment, saveSegment, saveTeamBriefing } from '../../data/api'
+import { deleteSegment, getEventVenue, getVenue, listSegments, listTeam, pasteSchedule, removeSegment, restoreSegment, saveSegment, saveTeamBriefing } from '../../data/api'
 import type { WorkspaceSummary } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type SegmentRecord } from '../../data/types'
@@ -107,6 +107,8 @@ export function RunOfShowPage() {
   const [adder, setAdder] = useState<{ key: number; seed?: Partial<Draft>; afterIso?: string; focus: boolean }>({ key: 0, focus: false })
   const [deleting, setDeleting] = useState<SegmentRecord | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [purging, setPurging] = useState<SegmentRecord | null>(null)
+  const [purgeBusy, setPurgeBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [panel, setPanel] = useState<{ key: number; segment?: SegmentRecord; initial?: Draft } | null>(null)
@@ -179,6 +181,22 @@ export function RunOfShowPage() {
       setActionError(toAppError(caught).message)
     } finally {
       setDeleteBusy(false)
+      await refresh()
+    }
+  }
+
+  async function purgeItem() {
+    if (!purging) return
+    setPurgeBusy(true)
+    setActionError(null)
+    try {
+      await deleteSegment(workspace.id, purging.id, purging.version)
+      setToast(`Deleted “${purging.title}”.`)
+      setPurging(null)
+    } catch (caught) {
+      setActionError(toAppError(caught).message)
+    } finally {
+      setPurgeBusy(false)
       await refresh()
     }
   }
@@ -305,12 +323,15 @@ export function RunOfShowPage() {
         <details className="ros-removed">
           <summary>Removed items ({removed.length})</summary>
           {removed.map((segment) => <div key={segment.id} className="ros-removed-row"><span>{segment.title}</span>
-            <Button variant="secondary" onClick={async () => {
-              setActionError(null)
-              try { await restoreSegment(workspace.id, segment.id, segment.version); setToast(`Restored “${segment.title}”.`) }
-              catch (caught) { setActionError(toAppError(caught).message) }
-              finally { await refresh() }
-            }}>Restore</Button></div>)}
+            <div className="ros-removed-actions">
+              <Button variant="secondary" onClick={async () => {
+                setActionError(null)
+                try { await restoreSegment(workspace.id, segment.id, segment.version); setToast(`Restored “${segment.title}”.`) }
+                catch (caught) { setActionError(toAppError(caught).message) }
+                finally { await refresh() }
+              }}>Restore</Button>
+              <Button variant="quiet" className="ros-delete-action" aria-label={`Delete ${segment.title}`} onClick={() => setPurging(segment)}>Delete</Button>
+            </div></div>)}
         </details>
       ) : null}
 
@@ -327,6 +348,8 @@ export function RunOfShowPage() {
 
       {deleting ? <ConfirmDialog title={`Remove “${deleting.title}”?`} body="It will leave the schedule, but you can restore it from Removed items."
         actionLabel="Remove item" danger pending={deleteBusy} onCancel={() => setDeleting(null)} onConfirm={deleteItem} /> : null}
+      {purging ? <ConfirmDialog title={`Delete “${purging.title}”?`} body="It will be deleted for good. This can’t be undone."
+        actionLabel="Delete item" danger pending={purgeBusy} onCancel={() => setPurging(null)} onConfirm={purgeItem} /> : null}
     </article>
   )
 }
@@ -350,7 +373,15 @@ function ReadRow({ segment, event, members, manage, showDates, mark, gapMinutes,
     menu.current?.removeAttribute('open')
     action()
   }
-  return <tr className={mark === 'now' ? 'ros-row-now' : undefined}>
+  // Clicking anywhere on the row edits it, like a to-do. The title stays the
+  // keyboard target; the actions menu and selecting text keep working.
+  function editFromRow(click: MouseEvent<HTMLTableRowElement>) {
+    if ((click.target as HTMLElement).closest('button, a, input, select, textarea, summary, details')) return
+    if (window.getSelection()?.toString()) return
+    onEdit()
+  }
+  return <tr className={[mark === 'now' ? 'ros-row-now' : '', manage ? 'ros-row-editable' : ''].filter(Boolean).join(' ') || undefined}
+    onClick={manage ? editFromRow : undefined}>
     <td data-label="Time">
       {mark ? <span className={`ros-mark ros-mark-${mark}`}>{mark === 'now' ? 'Now' : 'Next'}</span> : null}
       {time.date ? <span className="ros-row-date">{time.date}</span> : null}

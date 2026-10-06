@@ -921,6 +921,11 @@
 .brie-app .ros-removed { margin-top: 24px; }
 .brie-app .ros-removed summary { cursor: pointer; font-weight: 500; }
 .brie-app .ros-removed-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--app-border); }
+.brie-app .ros-removed-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.brie-app .ros-removed-actions .ros-delete-action { color: var(--app-danger); }
+.brie-app .ros-row-editable { cursor: pointer; }
+.brie-app .ros-row-editable:hover > td { background: var(--app-subtle); }
+.brie-app .todo-row-openable { cursor: pointer; }
 
 @media (max-width: 767px) {
   .brie-app .event-header .app-header-row { flex-direction: column; align-items: stretch; gap: 12px; }

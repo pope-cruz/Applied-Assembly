@@ -30,7 +30,7 @@ select is(
         'list_overview_tasks', 'list_removed_tasks', 'list_segments', 'list_team',
         'list_venues', 'list_workspace_tasks', 'lookup_import_receipt', 'peek_invitation',
         'paste_schedule', 'prepare_attendance_import', 'prepare_mixed_attendance_import', 'preview_revert_import', 'remove_member', 'remove_segment',
-        'remove_event_attachment', 'remove_task', 'restore_booking_log_entry', 'restore_event_attachment', 'restore_event', 'restore_event_booking', 'restore_segment', 'restore_task', 'restore_venue',
+        'remove_event_attachment', 'remove_task', 'delete_segment', 'delete_task', 'restore_booking_log_entry', 'restore_event_attachment', 'restore_event', 'restore_event_booking', 'restore_segment', 'restore_task', 'restore_venue',
         'revert_attendance_import', 'revoke_invitation', 'save_segment_and_shift', 'save_segment_people', 'save_task', 'save_team_briefing',
         'save_booking_log_entry', 'save_booking_request_draft', 'save_venue', 'save_workspace', 'set_booking_request_check', 'set_booking_step_status', 'set_event_venue', 'set_task_status', 'set_venue_booking_steps', 'start_event_booking', 'transfer_ownership', 'update_event', 'update_event_and_shift'
       ])
