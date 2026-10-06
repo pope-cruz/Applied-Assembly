@@ -75,6 +75,34 @@ test.describe('landing page', () => {
   })
 })
 
+test.describe('landing waitlist', () => {
+  // The database rules for join_waitlist are in supabase/tests/waitlist.sql;
+  // these stub the RPC so the page's behavior is checked without a stack.
+  test('adds an address and confirms it', async ({ page }) => {
+    let sent: unknown = null
+    await page.route('**/rest/v1/rpc/join_waitlist', async (route) => {
+      sent = route.request().postDataJSON()
+      await route.fulfill({ status: 204 })
+    })
+    await page.goto('/')
+    await page.getByLabel('Email').fill('organizer@example.test')
+    await page.getByRole('button', { name: 'Join the waitlist' }).click()
+    await expect(page.getByRole('status')).toContainText('You’re on the list')
+    expect(sent).toEqual({ p_email: 'organizer@example.test' })
+  })
+
+  test('keeps the address and explains a failure', async ({ page }) => {
+    await page.route('**/rest/v1/rpc/join_waitlist', (route) => route.abort())
+    await page.goto('/')
+    await page.getByLabel('Email').fill('organizer@example.test')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toContainText('Try again')
+    await expect(page.getByLabel('Email')).toHaveValue('organizer@example.test')
+    await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByRole('button', { name: 'Join the waitlist' })).toBeEnabled()
+  })
+})
+
 test.describe('sign-in surface', () => {
   for (const viewport of VIEWPORTS) {
     test(`fits ${viewport.name} with reachable controls`, async ({ page }) => {
