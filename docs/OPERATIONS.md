@@ -56,6 +56,10 @@ select public.purge_expired_import_sources();
 
 Expired preview payloads and kept original rows past their 180-day limit are hidden from reads immediately; these commands delete them.
 
+## Landing waitlist
+
+Addresses left on the landing page are in `public.waitlist_signups`, which the API never exposes. Read them in the SQL editor with `select email, created_at from public.waitlist_signups order by created_at;`. To remove someone on request, run `delete from public.waitlist_signups where email = lower('<email>');`. `join_waitlist` accepts at most 30 new addresses a minute across all visitors.
+
 ## Scoped erasure
 
 Product MVP has no workspace or account deletion screen. An operator purge must:
