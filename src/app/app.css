@@ -993,7 +993,20 @@
 .brie-app .todo-who { display: inline-flex; padding: 2px; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-subtle); }
 .brie-app .todo-who button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 6px; background: none; color: var(--app-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .brie-app .todo-who button[aria-pressed='true'] { background: var(--app-canvas); color: var(--app-ink); font-weight: 500; box-shadow: 0 0 0 1px var(--app-border); }
+.brie-app .todo-view { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.brie-app .todo-search { flex: 1 1 200px; max-width: 280px; min-height: 36px; font-size: 13px; }
+.brie-app .todo-view-select { display: inline-flex; align-items: center; gap: 6px; color: var(--app-muted); font-size: 13px; }
+.brie-app .todo-view-select .app-select { width: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.brie-app .todo-showing { margin: 0 0 8px; color: var(--app-muted); font-size: 13px; }
+@media (max-width: 767px) {
+  .brie-app .todo-view { justify-content: flex-start; width: 100%; }
+  .brie-app .todo-search { max-width: none; flex-basis: 100%; }
+}
 .brie-app .todo-list { border-top: 1px solid var(--app-border); }
+.brie-app .mention { position: relative; min-width: 0; }
+.brie-app .mention-list { position: absolute; z-index: 30; top: calc(100% + 2px); left: 0; min-width: 200px; max-width: 320px; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-canvas); box-shadow: 0 8px 24px rgb(0 0 0 / 0.08); }
+.brie-app .mention-list li { padding: 6px 8px; border-radius: 4px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+.brie-app .mention-list li[aria-selected='true'] { background: var(--app-hover); }
 .brie-app .todo-head,
 .brie-app .todo-cells { display: grid; grid-template-columns: 24px minmax(0, 1fr) 190px 160px 84px; align-items: start; gap: 8px; }
 .brie-app .todo-head { padding: 8px 10px; border-bottom: 1px solid var(--app-border); color: var(--app-muted); background: var(--app-subtle); font-size: 12px; line-height: 18px; font-weight: 500; }

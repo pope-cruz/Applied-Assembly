@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { MentionInput } from '../../components/MentionInput'
 import { PeoplePicker } from '../../components/PeoplePicker'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, Field, SkeletonRows } from '../../components/ui'
@@ -10,7 +11,8 @@ import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type TaskRecord } from '../../data/types'
 import { formatDueDate, parseDateInput } from '../../lib/dateInput'
 import { clearRequestKey, getRequestKey } from '../../lib/idempotency'
-import { peopleNames, reorderPositions, sortTodos } from '../../lib/todos'
+import { filterTodos, peopleNames, reorderPositions, sortTodos, TODO_DUES, TODO_SORTS, type TodoDue, type TodoSort } from '../../lib/todos'
+import { takeMentions } from '../../lib/mentions'
 import { eventLocalDate } from '../../lib/timezone'
 import { useNarrow } from '../../lib/useNarrow'
 import { GripVertical } from 'lucide-react'
@@ -60,6 +62,11 @@ function personLabel(task: TaskRecord) {
   return peopleNames(task) || 'Unassigned'
 }
 
+const readSort = (value: string | null): TodoSort => TODO_SORTS.find((option) => option.value === value)?.value ?? 'order'
+const readDue = (value: string | null): TodoDue => TODO_DUES.find((option) => option.value === value)?.value ?? 'any'
+
+const addPerson = (people: string[], id: string) => (people.includes(id) ? people : [...people, id])
+
 function isMine(task: TaskRecord, membershipId: string) {
   return task.people.some((person) => person.id === membershipId && !person.former)
 }
@@ -72,6 +79,9 @@ export function EventTasksPage() {
   const narrow = useNarrow()
   const params = new URLSearchParams(location.search)
   const mine = params.get('todos') === 'mine'
+  const sort = readSort(params.get('sort'))
+  const due = readDue(params.get('due'))
+  const [query, setQuery] = useState('')
   const focusId = params.get('task')
   // A just-created event opens here: start typing its first to-do.
   const focusBefore = (location.state as { focus?: string } | null)?.focus === 'before'
@@ -101,12 +111,24 @@ export function EventTasksPage() {
     if (focusId && tasks.data) document.getElementById(`todo-${focusId}`)?.scrollIntoView({ block: 'center' })
   }, [focusId, tasks.data])
 
-  function setWho(next: 'everyone' | 'mine') {
+  /** Who, due, and sort live in the URL so a filtered list can be shared or bookmarked. */
+  function setParams(next: Record<string, string | null>) {
     const merged = new URLSearchParams(location.search)
-    if (next === 'mine') merged.set('todos', 'mine')
-    else merged.delete('todos')
+    for (const [name, value] of Object.entries(next)) {
+      if (value) merged.set(name, value)
+      else merged.delete(name)
+    }
     const search = merged.toString()
     navigate({ search: search ? `?${search}` : '', hash: location.hash }, { replace: true, preventScrollReset: true })
+  }
+
+  function setWho(next: 'everyone' | 'mine') {
+    setParams({ todos: next === 'mine' ? 'mine' : null })
+  }
+
+  function clearFilters() {
+    setQuery('')
+    setParams({ todos: null, due: null })
   }
 
   /** Put a saved to-do into the list right away, then let the event summary catch up. */
@@ -171,8 +193,9 @@ export function EventTasksPage() {
     await refresh()
   }
 
-  const all = sortTodos(tasks.data ?? [])
-  const shown = mine ? all.filter((task) => isMine(task, workspace.membershipId)) : all
+  const all = sortTodos(tasks.data ?? [], sort)
+  const shown = filterTodos(all, { mine: mine ? workspace.membershipId : null, due, query, today })
+  const filtered = shown.length !== all.length
   const open = shown.filter((task) => task.status !== 'done')
   const done = shown.filter((task) => task.status === 'done')
   const inline = manage && !narrow
@@ -212,7 +235,8 @@ export function EventTasksPage() {
   }
 
   function reorderFor(task: TaskRecord, index: number): Reorder | undefined {
-    if (task.status === 'done' || open.length < 2) return undefined
+    // Dragging only makes sense in the organizers' own order.
+    if (task.status === 'done' || open.length < 2 || sort !== 'order') return undefined
     return {
       dragging: drag?.id === task.id,
       dropAt: drag && drag.id !== task.id && drag.over === task.id ? drag.where : null,
@@ -240,6 +264,21 @@ export function EventTasksPage() {
           <button type="button" aria-pressed={!mine} onClick={() => setWho('everyone')}>Everyone</button>
           <button type="button" aria-pressed={mine} onClick={() => setWho('mine')}>Mine</button>
         </div>
+        <div className="todo-view">
+          <input type="search" className="app-input todo-search" aria-label="Filter to-dos" placeholder="Filter by name, notes, or person"
+            value={query} autoComplete="off" onChange={(change) => setQuery(change.target.value)}
+            onKeyDown={(key) => { if (key.key === 'Escape' && query) { key.preventDefault(); setQuery('') } }} />
+          <label className="todo-view-select"><span>Due</span>
+            <select className="app-select" aria-label="Due" value={due} onChange={(change) => setParams({ due: change.target.value === 'any' ? null : change.target.value })}>
+              {TODO_DUES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          <label className="todo-view-select"><span>Sort</span>
+            <select className="app-select" aria-label="Sort" value={sort} onChange={(change) => setParams({ sort: change.target.value === 'order' ? null : change.target.value })}>
+              {TODO_SORTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+        </div>
         {manage && narrow ? <Button ref={addTrigger} autoFocus={focusBefore} onClick={(click) => { sheetReturnFocus.current = click.currentTarget; setSheet('new') }}>Add to-do</Button> : null}
       </div>
 
@@ -256,8 +295,15 @@ export function EventTasksPage() {
         manage ? <p className="todo-empty">Add the work your team needs to do.</p>
           : <EmptyState title="No to-dos yet" body={archived ? undefined : 'Organizers add the work for this event.'} />
       ) : null}
+      {tasks.data && filtered && shown.length > 0 ? (
+        <p className="todo-showing" role="status">
+          Showing {shown.length} of {all.length}. <button type="button" className="ros-retry-link" onClick={clearFilters}>Show all</button>
+        </p>
+      ) : null}
       {tasks.data && all.length > 0 && shown.length === 0 ? (
-        <EmptyState title="Nothing assigned to you" action={<Button variant="secondary" onClick={() => setWho('everyone')}>Show everyone</Button>} />
+        mine && due === 'any' && !query.trim()
+          ? <EmptyState title="Nothing assigned to you" action={<Button variant="secondary" onClick={() => setWho('everyone')}>Show everyone</Button>} />
+          : <EmptyState title="No to-dos match" action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
       ) : null}
 
       {tasks.data && (open.length > 0 || inline) ? (
@@ -267,7 +313,7 @@ export function EventTasksPage() {
           {inline ? <AddRow ctx={ctx} onSaved={saved} autoFocus={focusBefore} /> : null}
         </div>
       ) : null}
-      {inline ? <p className="ros-add-hint">Type a date like <kbd>fri</kbd> or <kbd>10/17</kbd>. Enter saves; paste several lines to add several to-dos.</p> : null}
+      {inline ? <p className="ros-add-hint">Type <kbd>@</kbd> to assign someone, and a date like <kbd>fri</kbd> or <kbd>10/17</kbd>. Enter saves; paste several lines to add several to-dos.</p> : null}
 
       {done.length > 0 ? (
         <details className="todo-done">
@@ -470,8 +516,9 @@ function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemo
       ) : null}
       <div className="todo-cells">
         {check.box}
-        <input className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off"
-          onChange={(change) => update({ title: change.target.value })} />
+        <MentionInput className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off"
+          members={ctx.members} onValue={(title) => update({ title })}
+          onPick={(id) => setDraft((current) => ({ ...current, people: addPerson(current.people, id) }))} />
         <div className="todo-date-cell">
           <input className="todo-date-input" aria-label={`Date for ${label}`} value={draft.date} placeholder="No date" autoComplete="off"
             onChange={(change) => update({ date: change.target.value })}
@@ -584,10 +631,12 @@ function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task:
     setError(null)
   }
 
-  function create(title: string, requestScope: string) {
+  /** A finished @name in the line assigns that teammate too. */
+  function create(line: string, requestScope: string) {
+    const { title, ids } = takeMentions(line, ctx.members)
     return saveTask({
-      workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: null, title, notes: '',
-      personIds: draft.people, dueDate: parsed || null, status: 'todo', expectedVersion: 1,
+      workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: null, title: title || line, notes: '',
+      personIds: ids.reduce(addPerson, draft.people), dueDate: parsed || null, status: 'todo', expectedVersion: 1,
       requestKey: getRequestKey(requestScope),
     })
   }
@@ -658,9 +707,10 @@ function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task:
     <div role="listitem" className="todo-row todo-row-edit todo-add-row" onKeyDown={onKeyDown}>
       <div className="todo-cells">
         <span className="todo-check" aria-hidden="true" />
-        <input ref={titleRef} className="todo-title-input" aria-label="New to-do" value={draft.title} maxLength={200}
-          placeholder="Add a to-do" autoComplete="off" disabled={busy} onPaste={onPaste}
-          onChange={(change) => update({ title: change.target.value })} />
+        <MentionInput inputRef={titleRef} className="todo-title-input" aria-label="New to-do" value={draft.title} maxLength={200}
+          placeholder="Add a to-do, @ to assign" autoComplete="off" disabled={busy} onPaste={onPaste}
+          members={ctx.members} onValue={(title) => update({ title })}
+          onPick={(id) => setDraft((current) => ({ ...current, people: addPerson(current.people, id) }))} />
         <div className="todo-date-cell">
           <input className="todo-date-input" aria-label="Date for new to-do" value={draft.date} placeholder="No date" autoComplete="off" disabled={busy}
             onChange={(change) => update({ date: change.target.value })}
@@ -757,7 +807,8 @@ function TaskSheet({ ctx, task, returnFocus, fallbackFocus, onClose, onSaved, on
           <SheetDescription>{ctx.event.title}</SheetDescription>
         </SheetHeader>
         <form id={formId} className="app-panel-body" onSubmit={save}>
-          <Field label="To-do"><input className="app-input" value={title} maxLength={200} disabled={busy} onChange={(change) => setTitle(change.target.value)} /></Field>
+          <Field label="To-do"><MentionInput className="app-input" value={title} maxLength={200} disabled={busy} autoComplete="off"
+            members={ctx.members} onValue={setTitle} onPick={(id) => setPeople((current) => addPerson(current, id))} /></Field>
           <Field label="Date"><input className="app-input" type="date" value={date} disabled={busy} onChange={(change) => setDate(change.target.value)} /></Field>
           <div className="app-field"><span className="app-label">People</span>
             <PeoplePicker label="People" selected={people} members={ctx.members} former={task?.people.filter((person) => person.former) ?? []}

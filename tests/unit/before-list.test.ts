@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '../../src/app/data/errors'
 import { EventTasksPage } from '../../src/app/features/tasks/TasksPage'
-import { sortTodos } from '../../src/app/lib/todos'
+import { filterTodos, sortTodos } from '../../src/app/lib/todos'
 
 const state = vi.hoisted(() => ({ role: 'owner', archivedAt: null as string | null }))
 const api = vi.hoisted(() => ({ listEventTasks: vi.fn(), listRemovedTasks: vi.fn(), listTeam: vi.fn(), saveTask: vi.fn(), setTaskStatus: vi.fn(), removeTask: vi.fn(), restoreTask: vi.fn(), reorderTasks: vi.fn() }))
@@ -102,6 +102,29 @@ describe('Before add row', () => {
     expect(field('Date for new to-do').value).toBe('Thu, Sep 24')
     expect(document.activeElement).toBe(field('New to-do'))
     expect(titles()).toContain('Print name badges')
+  })
+
+  it('assigns with @: type a name, pick it, and it leaves the title', async () => {
+    await mount()
+    const input = field('New to-do')
+    await type(input, 'Print badges @a')
+    const options = [...host.querySelectorAll('[role="option"]')].map((el) => el.textContent)
+    expect(options).toEqual(['Ana'])
+    await press(input, 'Enter')
+    expect(api.saveTask).not.toHaveBeenCalled()
+    expect(input.value).toBe('Print badges ')
+    expect(field('People for new to-do').textContent).toBe('Ana')
+    await press(input, 'Enter')
+    expect(api.saveTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Print badges', personIds: ['ana'] }))
+  })
+
+  it('reads a finished @name without picking it', async () => {
+    await mount()
+    await type(field('New to-do'), 'Order food @sam')
+    await press(field('New to-do'), 'Escape')
+    await type(field('New to-do'), 'Order food @sam ')
+    await press(field('New to-do'), 'Enter')
+    expect(api.saveTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Order food', personIds: ['me'] }))
   })
 
   it('explains an unreadable date instead of saving', async () => {
@@ -306,6 +329,48 @@ describe('Before for members and filters', () => {
   })
 })
 
+describe('Sorting and filtering the list', () => {
+  beforeEach(() => {
+    rows = [
+      task({ id: 'b', title: 'Book the room', dueDate: '2026-10-01', ...assigned('me') }),
+      task({ id: 'p', title: 'print signs', notes: 'Use the lobby printer', ...assigned('ana') }),
+      task({ id: 'o', title: 'Order food', dueDate: '2026-09-10', overdue: true }),
+      task({ id: 'c', title: 'Confirm the DJ', dueDate: '2026-09-21', ...assigned('ana', 'me') }),
+    ]
+  })
+
+  it('sorts by name, date, or person from the URL, and only drags in your order', async () => {
+    await mount('?sort=name')
+    expect(titles()).toEqual(['Book the room', 'Confirm the DJ', 'Order food', 'print signs', ''])
+    expect(host.querySelector('.todo-drag')).toBeNull()
+    await type(field<HTMLSelectElement>('Sort'), 'date')
+    expect(router.state.location.search).toBe('?sort=date')
+    expect(titles()).toEqual(['Order food', 'Confirm the DJ', 'Book the room', 'print signs', ''])
+    await type(field<HTMLSelectElement>('Sort'), 'person')
+    expect(titles()).toEqual(['print signs', 'Confirm the DJ', 'Book the room', 'Order food', ''])
+    await type(field<HTMLSelectElement>('Sort'), 'order')
+    expect(router.state.location.search).toBe('')
+    expect(titles()).toEqual(['Book the room', 'print signs', 'Order food', 'Confirm the DJ', ''])
+    expect(host.querySelector('.todo-drag')).not.toBeNull()
+  })
+
+  it('filters by due date and by words in the title, notes, or people', async () => {
+    await mount('?due=week')
+    expect(titles()).toEqual(['Confirm the DJ', ''])
+    expect(host.textContent).toContain('Showing 1 of 4.')
+    await type(field<HTMLSelectElement>('Due'), 'any')
+    await type(field('Filter to-dos'), 'ana')
+    expect(titles()).toEqual(['print signs', 'Confirm the DJ', ''])
+    await type(field('Filter to-dos'), 'lobby')
+    expect(titles()).toEqual(['print signs', ''])
+    await type(field('Filter to-dos'), 'nothing like this')
+    expect(host.textContent).toContain('No to-dos match')
+    await click(button('Clear filters'))
+    expect(field('Filter to-dos').value).toBe('')
+    expect(titles()).toHaveLength(5)
+  })
+})
+
 describe('Before on phones', () => {
   it('shows organizers read rows and edits in a full-screen sheet', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 767px)', addEventListener() {}, removeEventListener() {} }))
@@ -332,5 +397,15 @@ describe('sortTodos', () => {
   it('sorts by position, with done last', () => {
     const list = [task({ id: 'b', position: 2 }), task({ id: 'done', status: 'done', position: 0 }), task({ id: 'a', position: 1 })] as never[]
     expect(sortTodos(list).map((row: { id: string }) => row.id)).toEqual(['a', 'b', 'done'])
+  })
+})
+
+describe('filterTodos', () => {
+  it('reads Overdue, Next 7 days, and No date against today', () => {
+    const list = [task({ id: 'late', dueDate: '2026-09-01', overdue: true }), task({ id: 'soon', dueDate: '2026-09-24' }), task({ id: 'far', dueDate: '2026-09-25' }), task({ id: 'none' })] as never[]
+    const ids = (due: 'overdue' | 'week' | 'none') => filterTodos(list, { due, today: '2026-09-18' }).map((row: { id: string }) => row.id)
+    expect(ids('overdue')).toEqual(['late'])
+    expect(ids('week')).toEqual(['soon'])
+    expect(ids('none')).toEqual(['none'])
   })
 })
