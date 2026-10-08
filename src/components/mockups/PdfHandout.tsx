@@ -39,7 +39,7 @@ export function PdfHandout() {
           Spring Hack Night
         </motion.p>
         <motion.p layout="position" className="mb-3 text-[10px] text-[#626262]">
-          Run of show · {jordan ? 'Jordan’s copy' : 'Everyone'} · Kimmel 914
+          Run of show · {jordan ? 'Jordan’s copy' : 'Everyone'} · Studio B
         </motion.p>
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((row) => (

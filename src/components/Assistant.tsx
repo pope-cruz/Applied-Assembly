@@ -44,10 +44,10 @@ const scenarios: Scenario[] = [
     label: 'Hack night',
     prompt: 'Draft our spring hack night from last fall’s, for 80 people.',
     sources: ['Fall Hack Night · Oct 9 · 44 attended'],
-    venue: 'Kimmel 914 fits 80',
+    venue: 'Studio B fits 80',
     title: 'Spring Hack Night',
-    meta: '80 expected · Kimmel 914',
-    todos: ['Request Kimmel 914', 'Recruit 8 mentors', 'Order food for 80', 'Set up the judging form'],
+    meta: '80 expected · Studio B',
+    todos: ['Request Studio B', 'Recruit 8 mentors', 'Order food for 80', 'Set up the judging form'],
     todoCount: 12,
     runOfShow: [
       ['6:00', 'Doors'],
@@ -58,30 +58,30 @@ const scenarios: Scenario[] = [
     assumption: 'Food and mentors are scaled from 44 to 80 people.',
   },
   {
-    label: 'Welcome GBM',
-    prompt: 'Set up our first GBM of the semester like last September’s.',
-    sources: ['Welcome GBM · Sep 5 · 112 attended'],
-    venue: 'Auditorium fits 150',
-    title: 'Welcome GBM',
-    meta: '120 expected · Auditorium',
-    todos: ['Book the auditorium', 'Make the welcome slides', 'Table at the activities fair', 'Order snacks'],
-    todoCount: 8,
+    label: 'Team offsite',
+    prompt: 'Plan this year’s team offsite like last June’s.',
+    sources: ['Team offsite · Jun 4 · 26 attended'],
+    venue: 'Lakeview House fits 30',
+    title: 'Team offsite',
+    meta: '28 expected · Lakeview House',
+    todos: ['Book Lakeview House', 'Arrange the shuttle', 'Plan the strategy session', 'Order lunch for 28'],
+    todoCount: 11,
     runOfShow: [
-      ['7:00', 'Doors'],
-      ['7:10', 'Board intros'],
-      ['7:30', 'This year’s plans'],
-      ['7:50', 'Mingle'],
+      ['9:00', 'Arrival'],
+      ['9:30', 'Kickoff'],
+      ['10:00', 'Strategy session'],
+      ['12:30', 'Lunch'],
     ],
-    assumption: 'Same weekday and start time as last September.',
+    assumption: 'Same weekday and start time as last June.',
   },
   {
-    label: 'Alumni panel',
-    prompt: 'Plan an alumni career panel in the same format as our fintech panel.',
+    label: 'Speaker panel',
+    prompt: 'Plan a speaker panel in the same format as our fintech panel.',
     sources: ['Fintech panel · Feb 20 · 64 attended'],
     venue: 'Room 202 fits 70',
-    title: 'Alumni career panel',
+    title: 'Speaker panel',
     meta: '65 expected · Room 202',
-    todos: ['Invite three alumni', 'Send the speaker brief', 'Collect audience questions', 'Order speaker gifts'],
+    todos: ['Invite three speakers', 'Send the speaker brief', 'Collect audience questions', 'Order speaker gifts'],
     todoCount: 10,
     runOfShow: [
       ['6:00', 'Doors'],
@@ -101,9 +101,9 @@ function stepsFor(scenario: Scenario) {
 const storyboards = scenarios.map((scenario) => [2600, ...stepsFor(scenario).map(() => 650), 5200])
 
 const promises = [
-  { claim: 'Cites its sources.', detail: 'Every draft names the past events it used.' },
-  { claim: 'States its assumptions.', detail: 'Headcount, venue, and timing, spelled out.' },
-  { claim: 'Waits for you.', detail: 'Nothing changes until an organizer accepts.' },
+  { claim: 'Cites its sources.', detail: 'Names the past events it used.' },
+  { claim: 'States its assumptions.', detail: 'Headcount, venue, and timing.' },
+  { claim: 'Waits for you.', detail: 'Nothing changes until you accept.' },
 ]
 
 function Demo({ scenario, storyboard, onDone }: { scenario: Scenario; storyboard: number[]; onDone: () => void }) {
@@ -260,7 +260,7 @@ export function Assistant() {
         </Reveal>
         <Reveal delay={0.08}>
           <p className="mx-auto mt-6 max-w-[36rem] text-[17px]/7 tracking-[-0.015em] text-sage">
-            Connect Claude or any MCP client to your workspace. Ask for a plan, and Brie keeps it as a draft for an organizer to review.
+            Connect Claude or any MCP client. Plans stay drafts until you accept them.
           </p>
         </Reveal>
         <Reveal delay={0.12}>
@@ -300,7 +300,7 @@ export function Assistant() {
           />
           <p className="sr-only">
             Example: “{scenario.prompt}” The assistant reads {scenario.sources.join(' and ')}, checks venues, and proposes a draft with {scenario.todoCount} to-dos
-            and a run of show. It stays a draft until an organizer accepts it.
+            and a run of show. It stays a draft until you accept it.
           </p>
           <Demo key={scenario.label} scenario={scenario} storyboard={storyboards[active]} onDone={next} />
         </div>

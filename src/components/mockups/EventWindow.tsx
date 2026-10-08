@@ -17,7 +17,7 @@ const nav = [
 ] as const
 
 const todos = [
-  { title: 'Request Kimmel 914', who: 'Alex', due: 'Apr 3', doneAt: 0 },
+  { title: 'Request Studio B', who: 'Alex', due: 'Apr 3', doneAt: 0 },
   { title: 'Post the event on Instagram', who: 'Sam', due: 'Apr 10', doneAt: 1 },
   { title: 'Confirm mentor list', who: 'Priya', due: 'Apr 13', doneAt: 2 },
   { title: 'Order 60 pizzas', who: 'Jordan', due: 'Apr 15', doneAt: Infinity },
@@ -83,7 +83,7 @@ export function EventWindow() {
     <div ref={ref} aria-hidden className="@container flex h-full w-full overflow-hidden rounded-t-2xl bg-white text-left font-sans shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)]">
       <aside className="hidden w-[200px] shrink-0 flex-col gap-1 bg-[#F5F5F5] p-3 @3xl:flex">
         <div className="mb-3 flex items-center justify-between rounded-md px-2 py-1.5 text-[13px] font-medium text-[#202020]">
-          Campus Robotics
+          Northline
           <ChevronsUpDown className="size-3.5 text-[#626262]" />
         </div>
         {nav.map(({ icon: Icon, label, ...rest }) => (
@@ -120,7 +120,7 @@ export function EventWindow() {
 
         <div className="px-5 pt-6 @3xl:px-8">
           <h3 className="text-[22px]/8 font-medium tracking-[-0.02em] text-[#202020]">Spring Hack Night</h3>
-          <p className="mt-1 text-[13px] text-[#626262]">Fri, Apr 17 · 6:00–11:00 PM · Kimmel 914 · 60 expected</p>
+          <p className="mt-1 text-[13px] text-[#626262]">Fri, Apr 17 · 6:00–11:00 PM · Studio B · 60 expected</p>
 
           <div className="mt-4 flex gap-1 text-[13px]">
             {['Before', 'Day of', 'After'].map((label, index) => (
