@@ -47,7 +47,7 @@ export function Hero() {
       >
         <span className="whitespace-nowrap rounded-full bg-lime px-2 py-0.5 text-[12px] font-medium text-ink">New</span>
         <span className="whitespace-nowrap">
-          Plan from past events<span className="hidden sm:inline"> with your assistant</span>
+          Draft plans<span className="hidden sm:inline"> from past events</span>
         </span>
         <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" />
       </motion.a>
@@ -74,7 +74,7 @@ export function Hero() {
         transition={{ duration: 0.8, delay: 0.5, ease }}
         className="mt-6 max-w-[34rem] px-4 text-[clamp(1.0625rem,2vw,1.3125rem)] leading-[1.5] tracking-[-0.015em] text-pretty text-sage"
       >
-        One page per event for student orgs and community teams: to-dos before, the run of show on the day, and attendance after.
+        We built Brie so you can build, run &amp; iterate on events.
       </motion.p>
 
       <motion.div
@@ -97,7 +97,7 @@ export function Hero() {
         transition={{ duration: 0.8, delay: 0.8 }}
         className="mt-4 text-[13px] text-sage"
       >
-        Free · Sign in with your email · Works on any phone
+        Free · Email sign-in · Works on any phone
       </motion.p>
 
       <div ref={frame} className="mt-16 w-full [perspective:1600px] md:mt-20">

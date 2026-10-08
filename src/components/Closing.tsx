@@ -11,7 +11,7 @@ export function Closing() {
         <Reveal className="relative flex flex-col items-center">
           <h2 className="text-[clamp(2.25rem,6vw,4.5rem)] leading-[1.02] tracking-[-0.05em] text-balance text-white">Ready to run your next event?</h2>
           <p className="mt-5 max-w-[30rem] text-[17px]/7 tracking-[-0.015em] text-white/85">
-            Make a workspace, invite your officers, and plan the first event in an afternoon.
+            Make a workspace, invite your team, and plan your first event today.
           </p>
           <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
             <StartFree tone="lime" />

@@ -18,8 +18,8 @@ export function VenueRequest() {
       <div className="rounded-xl bg-white p-3 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.25),0_0_0_1px_#E2E2E2]">
         <p className="mb-2 text-[11px] font-medium text-[#626262]">Venue</p>
         {[
-          { name: 'Kimmel 914', detail: 'Fits 80 · needs 14 days’ notice' },
-          { name: 'Student center lounge', detail: 'Fits 40 · no notice' },
+          { name: 'Studio B', detail: 'Fits 80 · needs 14 days’ notice' },
+          { name: 'Main lounge', detail: 'Fits 40 · no notice' },
         ].map((venue, index) => {
           const chosen = index === 0 && picked
           return (
@@ -57,7 +57,7 @@ export function VenueRequest() {
             >
               <div className={`flex items-center gap-2 border-b border-[#E2E2E2] py-2 transition-colors duration-700 ${step === 2 ? 'bg-[#FAFFE6]' : ''}`}>
                 <CheckBox done={false} />
-                <span className="min-w-0 flex-1 truncate text-[#202020]">Request Kimmel 914</span>
+                <span className="min-w-0 flex-1 truncate text-[#202020]">Request Studio B</span>
                 <Avatar name="Alex" />
                 <span className="tabular-nums text-[#626262]">Apr 3</span>
               </div>

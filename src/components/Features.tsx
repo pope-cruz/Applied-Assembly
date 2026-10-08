@@ -7,14 +7,14 @@ import { SheetEntry } from './mockups/SheetEntry'
 import { VenueRequest } from './mockups/VenueRequest'
 
 const eventTypes = [
-  'General body meetings',
-  'Hack nights',
+  'Offsites',
+  'Product launches',
+  'Meetups',
   'Speaker panels',
-  'Career fairs',
-  'Socials',
-  'Founder dinners',
+  'Hackathons',
+  'Team dinners',
   'Workshops',
-  'Cultural nights',
+  'Conferences',
   'Fundraisers',
   'Retreats',
   'Info sessions',
@@ -57,17 +57,17 @@ export function Features() {
   return (
     <section id="product" className="scroll-mt-24 px-2 md:px-6">
       <Reveal>
-        <SectionTitle claim="One page per event." detail="Before, day of, and after, in the order you live them." />
+        <SectionTitle claim="One page per event." detail="Before, day of, and after." />
       </Reveal>
 
       <div className="mt-12 grid gap-4 lg:grid-cols-2">
         <Reveal>
-          <Card claim="To-dos that type like a Sheet." detail="Tab across, Enter for the next row. Owners and dates carry down." className="h-full">
+          <Card claim="To-dos that type like a sheet." detail="Tab across, Enter for the next row." className="h-full">
             <SheetEntry />
           </Card>
         </Reveal>
         <Reveal delay={0.08}>
-          <Card claim="See the day the way it runs." detail="Block height is time, one column per person. Run long and the rest moves." className="h-full">
+          <Card claim="See the day as it runs." detail="One column per person. Run long and the rest moves." className="h-full">
             <DayGrid />
           </Card>
         </Reveal>
@@ -75,19 +75,19 @@ export function Features() {
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Reveal>
-          <Card claim="Now and next on every phone." detail="Volunteers open what’s theirs." className="h-full">
+          <Card claim="Now and next on every phone." detail="Everyone sees their part." className="h-full">
             <div className="h-[330px] overflow-hidden">
               <PhoneNowNext />
             </div>
           </Card>
         </Reveal>
         <Reveal delay={0.08}>
-          <Card claim="A PDF for everyone else." detail="Venue staff and speakers get the plan, or just their part." className="h-full">
+          <Card claim="A PDF for everyone else." detail="For venues, vendors, and speakers." className="h-full">
             <PdfHandout />
           </Card>
         </Reveal>
         <Reveal delay={0.16} className="md:col-span-2 lg:col-span-1">
-          <Card claim="Venues that remind you to book." detail="Pick a room that needs notice and the request lands on someone’s list." className="h-full">
+          <Card claim="Venues that remind you to book." detail="Rooms that need notice add the request to your list." className="h-full">
             <VenueRequest />
           </Card>
         </Reveal>

@@ -3,13 +3,13 @@ import { Check, FileSpreadsheet } from 'lucide-react'
 import { Reveal, SectionTitle } from './landing/motion'
 import { ease, useStoryboard } from './landing/storyboard'
 
-// Attendance history across semesters, and the import receipt that feeds it.
+// Attendance history across past runs of an event, and the import receipt that feeds it.
 
 const past = [
-  { term: 'Spring 2026', attended: 58 },
-  { term: 'Fall 2025', attended: 44 },
-  { term: 'Spring 2025', attended: 31 },
-  { term: 'Fall 2024', attended: 27 },
+  { term: 'Apr 2026', attended: 58 },
+  { term: 'Oct 2025', attended: 44 },
+  { term: 'Apr 2025', attended: 31 },
+  { term: 'Oct 2024', attended: 27 },
 ] as const
 
 const MAX = 60
@@ -18,9 +18,9 @@ const MAX = 60
 const storyboard = [1600, 900, 1200, 3200] as const
 
 const points = [
-  'Import attendance from any CSV, like a Google Form or Luma export, and review it before it counts.',
-  'Duplicate last year’s event to start from its to-dos and run of show.',
-  'A record of what happened, never a leaderboard of people.',
+  'Import attendance from any CSV, like a Luma or Google Forms export.',
+  'Duplicate last year’s event to start from its plan.',
+  'A record of events, not a leaderboard of people.',
 ]
 
 function HistoryMockup() {
@@ -72,7 +72,7 @@ export function History() {
       <div className="grid items-center gap-14 lg:grid-cols-[1fr_minmax(0,480px)] lg:gap-20">
         <div>
           <Reveal>
-            <SectionTitle claim="History that survives graduation." detail="Officers change every year. The record stays." />
+            <SectionTitle claim="History that outlasts turnover." detail="People move on. The record stays." />
           </Reveal>
           <Reveal delay={0.08}>
             <ul className="mt-10 flex flex-col gap-5">
