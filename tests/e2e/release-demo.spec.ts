@@ -352,13 +352,11 @@ test('5. member joins on a phone, sees no privileged navigation, and is denied d
 
 test('6. owner assigns the task; member completes it at 375px and it persists', async () => {
   await ownerPage.goto(eventUrl('/tasks'))
-  const assignee = ownerPage.getByLabel('Person for Set up welcome desk')
-  // Unassigned, the owner, and the member who just joined.
-  await expect(assignee.locator('option')).toHaveCount(3)
-  const memberOption = await assignee.locator('option').evaluateAll((options) =>
-    (options as HTMLOptionElement[]).find((option) => option.value && !/Owner QA/.test(option.textContent || ''))?.value ?? '')
-  expect(memberOption).not.toBe('')
-  await assignee.selectOption(memberOption)
+  const people = ownerPage.locator('details.ros-people-picker', { has: ownerPage.getByLabel('People for Set up welcome desk') })
+  await people.locator('summary').click()
+  // The owner, and the member who just joined.
+  await expect(people.getByRole('checkbox')).toHaveCount(2)
+  await people.locator('label').filter({ hasNotText: 'Owner QA' }).getByRole('checkbox').check()
   // Leaving the row saves it.
   await ownerPage.getByLabel('New to-do', { exact: true }).click()
   await expect(ownerPage.locator('#before').getByText('Saved')).toBeVisible()
@@ -563,7 +561,7 @@ test('10. duplicate makes a clean draft; cross-event history counts each event o
 
   await organizerPage.goto(`/app/w/${state.workspaceId}/events/${state.copyEventId}/tasks`)
   await expect(organizerPage.getByRole('checkbox', { name: 'Done: Set up welcome desk' })).not.toBeChecked()
-  await expect(organizerPage.getByLabel('Person for Set up welcome desk')).toHaveValue('')
+  await expect(organizerPage.getByLabel('People for Set up welcome desk')).toHaveText('Unassigned')
 
   // Ten to-dos with the keyboard only: type, Tab to the date, Enter, repeat.
   const newTodo = organizerPage.getByLabel('New to-do', { exact: true })
@@ -691,7 +689,7 @@ test('15. removing the member revokes access on their next request and keeps his
 
   await ownerPage.goto(eventUrl('/tasks'))
   await ownerPage.locator('.todo-done > summary').click()
-  await expect(ownerPage.getByLabel('Person for Set up welcome desk').locator('option:checked')).toHaveText('Former member')
+  await expect(ownerPage.getByLabel('People for Set up welcome desk')).toContainText('(former member)')
 })
 
 test('16. a dropped backend on reload shows a recoverable error, never a false onboarding screen', async () => {

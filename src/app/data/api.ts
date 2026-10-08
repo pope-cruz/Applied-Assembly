@@ -387,24 +387,29 @@ export async function saveTask(input: {
   taskId: string | null
   title: string
   notes: string
-  assigneeMembershipId: string | null
+  personIds: string[]
   dueDate: string | null
   status: TaskStatus
   expectedVersion: number
   requestKey: string
 }) {
-  return rpc<TaskRecord>('save_task', {
+  return rpc<TaskRecord>('save_task_people', {
     p_workspace_id: input.workspaceId,
     p_event_id: input.eventId,
     p_task_id: input.taskId,
     p_title: input.title,
     p_notes: input.notes,
-    p_assignee_membership_id: input.assigneeMembershipId,
+    p_person_ids: input.personIds,
     p_due_date: input.dueDate,
     p_status: input.status,
     p_expected_version: input.expectedVersion,
     p_request_key: input.requestKey,
   })
+}
+
+/** Puts these to-dos in this order, using the places they already hold in the list. */
+export async function reorderTasks(workspaceId: string, eventId: string, taskIds: string[]) {
+  return rpc<void>('reorder_tasks', { p_workspace_id: workspaceId, p_event_id: eventId, p_task_ids: taskIds })
 }
 
 export async function setTaskStatus(
@@ -881,6 +886,12 @@ export async function removeEventAttachment(workspaceId: string, attachmentId: s
 export async function restoreEventAttachment(workspaceId: string, attachmentId: string, version: number) {
   return rpc<EventAttachment>('restore_event_attachment', {
     p_workspace_id: workspaceId, p_attachment_id: attachmentId, p_expected_version: version,
+  })
+}
+
+export async function renameEventAttachment(workspaceId: string, attachmentId: string, title: string, version: number) {
+  return rpc<EventAttachment>('rename_event_attachment', {
+    p_workspace_id: workspaceId, p_attachment_id: attachmentId, p_title: title, p_expected_version: version,
   })
 }
 

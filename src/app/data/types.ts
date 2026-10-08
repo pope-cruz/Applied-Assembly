@@ -177,9 +177,13 @@ export type TaskRecord = {
   eventArchived: boolean
   title: string
   notes: string
+  /** The first person, for older readers. `people` is the full list. */
   assigneeMembershipId: string | null
   assigneeName: string | null
   assigneeFormer: boolean
+  people: Array<{ id: string; name: string; former: boolean }>
+  /** List order within the event, set by organizers. */
+  position: number
   dueDate: string | null
   status: TaskStatus
   removedAt: string | null
