@@ -16,7 +16,7 @@ vi.mock('../../src/app/features/workspaces/workspaceContext', () => ({ useCurren
 
 const task = (overrides: Record<string, unknown> = {}) => ({
   id: 'desk', workspaceId: 'workspace', eventId: 'welcome', eventTitle: 'Welcome night', title: 'Set up the welcome desk',
-  notes: '', assigneeMembershipId: 'me', assigneeName: 'Sam', assigneeFormer: false, status: 'todo', dueDate: null,
+  notes: '', assigneeMembershipId: 'me', assigneeName: 'Sam', assigneeFormer: false, people: [{ id: 'me', name: 'Sam', former: false }], position: 1, status: 'todo', dueDate: null,
   version: 1, eventArchived: false, overdue: false, ...overrides,
 })
 

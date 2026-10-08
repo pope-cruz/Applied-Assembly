@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { PeoplePicker } from '../../components/PeoplePicker'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/shadcn/popover'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, SkeletonRows } from '../../components/ui'
@@ -541,7 +542,7 @@ function EditorRow({ mode, event, workspace, members, days, segment, initial, si
           onChange={(change) => update({ title: change.target.value })} />
       </td>
       <td data-label="People"><PeoplePicker label={`People for ${label}`} selected={draft.personIds}
-        members={members} former={segment?.people.filter((person) => person.former) ?? []} disabled={busy}
+        members={members} former={segment?.people.filter((person) => person.former) ?? []} disabled={busy} emptyLabel="Everyone"
         onChange={(personIds) => update({ personIds })} /></td>
       <td data-label="Notes / cues">
         <AutoTextarea className="ros-cell-textarea" aria-label={`Notes for ${label}`} value={draft.notes} maxLength={4000}
@@ -701,7 +702,7 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
         <input className="app-input" aria-label={`Activity for ${label}`} value={draft.title} maxLength={120} disabled={busy} autoFocus={!segment}
           onChange={(change) => update({ title: change.target.value })} /></label>
       <PeoplePicker label={`People for ${label}`} selected={draft.personIds}
-        members={members} former={segment?.people.filter((person) => person.former) ?? []} disabled={busy}
+        members={members} former={segment?.people.filter((person) => person.former) ?? []} disabled={busy} emptyLabel="Everyone"
         onChange={(personIds) => update({ personIds })} />
       <label className="app-field"><span className="app-label">Notes</span>
         <textarea className="app-textarea" aria-label={`Notes for ${label}`} value={draft.notes} maxLength={4000} disabled={busy} onChange={(change) => update({ notes: change.target.value })} /></label>
@@ -769,33 +770,6 @@ function AutoTextarea({ className = '', ...props }: React.TextareaHTMLAttributes
     return () => window.removeEventListener('resize', resize)
   }, [props.value])
   return <textarea ref={ref} rows={1} className={className} {...props} />
-}
-
-function PeoplePicker({ label, selected, members, former, disabled, onChange }: {
-  label: string
-  selected: string[]
-  members: MemberOption[]
-  former: Array<{ id: string; name: string }>
-  disabled: boolean
-  onChange: (ids: string[]) => void
-}) {
-  const options = [
-    ...members.map((member) => ({ id: member.id, name: member.displayName })),
-    ...former.filter((person) => !members.some((member) => member.id === person.id)).map((person) => ({ id: person.id, name: `${person.name} (former member)` })),
-  ]
-  const names = selected.map((id) => options.find((person) => person.id === id)?.name ?? 'Former member')
-  return <details className="ros-people-picker">
-    <summary aria-label={label}>{names.length ? names.join(', ') : 'Everyone'}</summary>
-    <fieldset disabled={disabled}>
-      <legend className="sr-only">{label}</legend>
-      {options.map((person) => <label key={person.id}>
-        <input type="checkbox" checked={selected.includes(person.id)}
-          onChange={(change) => onChange(change.target.checked ? [...selected, person.id] : selected.filter((id) => id !== person.id))} />
-        {person.name}
-      </label>)}
-      {options.length === 0 ? <span className="app-meta">No teammates yet. Everyone will see this item.</span> : null}
-    </fieldset>
-  </details>
 }
 
 function PasteSchedule({ event, workspace, members, existing, onClose, onSaved }: {

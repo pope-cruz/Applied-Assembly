@@ -1,33 +1,50 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { MentionInput } from '../../components/MentionInput'
+import { PeoplePicker } from '../../components/PeoplePicker'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/shadcn/sheet'
 import { Button, ConfirmDialog, EmptyState, ErrorRetry, Field, SkeletonRows } from '../../components/ui'
-import { deleteTask, listEventTasks, listRemovedTasks, listTeam, removeTask, restoreTask, saveTask, setTaskStatus } from '../../data/api'
+import { deleteTask, listEventTasks, listRemovedTasks, listTeam, removeTask, reorderTasks, restoreTask, saveTask, setTaskStatus } from '../../data/api'
 import type { WorkspaceSummary } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventRecord, type TaskRecord } from '../../data/types'
 import { formatDueDate, parseDateInput } from '../../lib/dateInput'
 import { clearRequestKey, getRequestKey } from '../../lib/idempotency'
-import { sortTodos } from '../../lib/todos'
+import { filterTodos, peopleNames, reorderPositions, sortTodos, TODO_DUES, TODO_SORTS, type TodoDue, type TodoSort } from '../../lib/todos'
+import { takeMentions } from '../../lib/mentions'
 import { eventLocalDate } from '../../lib/timezone'
 import { useNarrow } from '../../lib/useNarrow'
+import { GripVertical } from 'lucide-react'
 
 type Member = { id: string; displayName: string }
 type Ctx = { workspace: WorkspaceSummary; event: EventRecord; today: string; members: Member[] }
 /** What a person types into a row. The date stays as typed until it is read. */
-type Draft = { title: string; date: string; assignee: string; notes: string }
+type Draft = { title: string; date: string; people: string[]; notes: string }
+/** Moving a row: drag its handle, or Alt+↑/↓ anywhere in it. */
+type Reorder = {
+  dragging: boolean
+  dropAt: 'before' | 'after' | null
+  onDragStart: () => void
+  onDragEnd: () => void
+  onDragOver: (where: 'before' | 'after') => void
+  onDrop: () => void
+  moveUp?: () => void
+  moveDown?: () => void
+}
 
 function draftFrom(task: TaskRecord | null, today: string): Draft {
   return {
     title: task?.title ?? '',
     date: task?.dueDate ? formatDueDate(task.dueDate, today) : '',
-    assignee: task?.assigneeMembershipId ?? '',
+    people: task?.people.map((person) => person.id) ?? [],
     notes: task?.notes ?? '',
   }
 }
 
-const same = (a: Draft, b: Draft) => a.title === b.title && a.date === b.date && a.assignee === b.assignee && a.notes === b.notes
+const samePeople = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
+const same = (a: Draft, b: Draft) => a.title === b.title && a.date === b.date && samePeople(a.people, b.people) && a.notes === b.notes
+const DRAG_TYPE = 'application/x-brie-todo'
 
 /** Every to-do for the event, following pages past the 50-row page size. */
 async function listAllEventTasks(workspaceId: string, eventId: string) {
@@ -42,7 +59,16 @@ async function listAllEventTasks(workspaceId: string, eventId: string) {
 }
 
 function personLabel(task: TaskRecord) {
-  return task.assigneeFormer ? 'Former member' : task.assigneeName || 'Unassigned'
+  return peopleNames(task) || 'Unassigned'
+}
+
+const readSort = (value: string | null): TodoSort => TODO_SORTS.find((option) => option.value === value)?.value ?? 'order'
+const readDue = (value: string | null): TodoDue => TODO_DUES.find((option) => option.value === value)?.value ?? 'any'
+
+const addPerson = (people: string[], id: string) => (people.includes(id) ? people : [...people, id])
+
+function isMine(task: TaskRecord, membershipId: string) {
+  return task.people.some((person) => person.id === membershipId && !person.former)
 }
 
 export function EventTasksPage() {
@@ -53,6 +79,9 @@ export function EventTasksPage() {
   const narrow = useNarrow()
   const params = new URLSearchParams(location.search)
   const mine = params.get('todos') === 'mine'
+  const sort = readSort(params.get('sort'))
+  const due = readDue(params.get('due'))
+  const [query, setQuery] = useState('')
   const focusId = params.get('task')
   // A just-created event opens here: start typing its first to-do.
   const focusBefore = (location.state as { focus?: string } | null)?.focus === 'before'
@@ -75,18 +104,31 @@ export function EventTasksPage() {
   const [purging, setPurging] = useState<TaskRecord | null>(null)
   const [purgeBusy, setPurgeBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [drag, setDrag] = useState<{ id: string; over: string | null; where: 'before' | 'after' } | null>(null)
   const ctx: Ctx = { workspace, event, today, members }
 
   useEffect(() => {
     if (focusId && tasks.data) document.getElementById(`todo-${focusId}`)?.scrollIntoView({ block: 'center' })
   }, [focusId, tasks.data])
 
-  function setWho(next: 'everyone' | 'mine') {
+  /** Who, due, and sort live in the URL so a filtered list can be shared or bookmarked. */
+  function setParams(next: Record<string, string | null>) {
     const merged = new URLSearchParams(location.search)
-    if (next === 'mine') merged.set('todos', 'mine')
-    else merged.delete('todos')
+    for (const [name, value] of Object.entries(next)) {
+      if (value) merged.set(name, value)
+      else merged.delete(name)
+    }
     const search = merged.toString()
     navigate({ search: search ? `?${search}` : '', hash: location.hash }, { replace: true, preventScrollReset: true })
+  }
+
+  function setWho(next: 'everyone' | 'mine') {
+    setParams({ todos: next === 'mine' ? 'mine' : null })
+  }
+
+  function clearFilters() {
+    setQuery('')
+    setParams({ todos: null, due: null })
   }
 
   /** Put a saved to-do into the list right away, then let the event summary catch up. */
@@ -151,15 +193,66 @@ export function EventTasksPage() {
     await refresh()
   }
 
-  const all = sortTodos(tasks.data ?? [])
-  const shown = mine ? all.filter((task) => task.assigneeMembershipId === workspace.membershipId && !task.assigneeFormer) : all
+  const all = sortTodos(tasks.data ?? [], sort)
+  const shown = filterTodos(all, { mine: mine ? workspace.membershipId : null, due, query, today })
+  const filtered = shown.length !== all.length
   const open = shown.filter((task) => task.status !== 'done')
   const done = shown.filter((task) => task.status === 'done')
   const inline = manage && !narrow
 
-  function renderRow(task: TaskRecord) {
+  /** Shows the new order right away; puts the list back if the save fails. */
+  async function reorder(ids: string[]) {
+    const rows = queryClient.getQueryData<TaskRecord[]>(key) ?? []
+    if (ids.every((id, index) => id === open[index]?.id) && ids.length === open.length) return
+    const next = reorderPositions(rows, ids)
+    queryClient.setQueryData<TaskRecord[]>(key, (current) => current?.map((row) => (next.has(row.id) ? { ...row, position: next.get(row.id)! } : row)))
+    setActionError(null)
+    try {
+      await reorderTasks(workspace.id, event.id, ids)
+    } catch (caught) {
+      setActionError(toAppError(caught).message)
+      await refresh()
+    }
+  }
+
+  /** Swap a to-do with its neighbor, keeping focus where it was. */
+  function move(task: TaskRecord, by: -1 | 1) {
+    const index = open.findIndex((row) => row.id === task.id)
+    const neighbor = open[index + by]
+    if (!neighbor) return
+    const focused = document.activeElement as HTMLElement | null
+    void reorder(by < 0 ? [task.id, neighbor.id] : [neighbor.id, task.id])
+    requestAnimationFrame(() => { if (focused?.isConnected && document.activeElement !== focused) focused.focus() })
+  }
+
+  function drop() {
+    if (!drag?.over || drag.over === drag.id) { setDrag(null); return }
+    const ids = open.map((row) => row.id).filter((id) => id !== drag.id)
+    const at = ids.indexOf(drag.over) + (drag.where === 'after' ? 1 : 0)
+    ids.splice(at, 0, drag.id)
+    setDrag(null)
+    void reorder(ids)
+  }
+
+  function reorderFor(task: TaskRecord, index: number): Reorder | undefined {
+    // Dragging only makes sense in the organizers' own order.
+    if (task.status === 'done' || open.length < 2 || sort !== 'order') return undefined
+    return {
+      dragging: drag?.id === task.id,
+      dropAt: drag && drag.id !== task.id && drag.over === task.id ? drag.where : null,
+      onDragStart: () => setDrag({ id: task.id, over: null, where: 'before' }),
+      onDragEnd: () => setDrag(null),
+      onDragOver: (where) => setDrag((current) => (current && (current.over !== task.id || current.where !== where) ? { ...current, over: task.id, where } : current)),
+      onDrop: drop,
+      moveUp: index > 0 ? () => move(task, -1) : undefined,
+      moveDown: index < open.length - 1 ? () => move(task, 1) : undefined,
+    }
+  }
+
+  function renderRow(task: TaskRecord, index: number) {
     return inline
-      ? <EditableRow key={task.id} ctx={ctx} task={task} startOpen={task.id === focusId} onSaved={saved} onRefresh={refresh} onRemove={remove} />
+      ? <EditableRow key={task.id} ctx={ctx} task={task} startOpen={task.id === focusId} reorder={reorderFor(task, index)}
+          onSaved={saved} onRefresh={refresh} onRemove={remove} />
       : <ReadRow key={task.id} ctx={ctx} task={task} startOpen={task.id === focusId} archived={archived}
           onOpen={manage ? (trigger) => { sheetReturnFocus.current = trigger; setSheet(task) } : undefined} onSaved={saved} onRefresh={refresh} />
   }
@@ -170,6 +263,21 @@ export function EventTasksPage() {
         <div className="todo-who" role="group" aria-label="Show to-dos for">
           <button type="button" aria-pressed={!mine} onClick={() => setWho('everyone')}>Everyone</button>
           <button type="button" aria-pressed={mine} onClick={() => setWho('mine')}>Mine</button>
+        </div>
+        <div className="todo-view">
+          <input type="search" className="app-input todo-search" aria-label="Filter to-dos" placeholder="Filter by name, notes, or person"
+            value={query} autoComplete="off" onChange={(change) => setQuery(change.target.value)}
+            onKeyDown={(key) => { if (key.key === 'Escape' && query) { key.preventDefault(); setQuery('') } }} />
+          <label className="todo-view-select"><span>Due</span>
+            <select className="app-select" aria-label="Due" value={due} onChange={(change) => setParams({ due: change.target.value === 'any' ? null : change.target.value })}>
+              {TODO_DUES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          <label className="todo-view-select"><span>Sort</span>
+            <select className="app-select" aria-label="Sort" value={sort} onChange={(change) => setParams({ sort: change.target.value === 'order' ? null : change.target.value })}>
+              {TODO_SORTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
         </div>
         {manage && narrow ? <Button ref={addTrigger} autoFocus={focusBefore} onClick={(click) => { sheetReturnFocus.current = click.currentTarget; setSheet('new') }}>Add to-do</Button> : null}
       </div>
@@ -187,18 +295,25 @@ export function EventTasksPage() {
         manage ? <p className="todo-empty">Add the work your team needs to do.</p>
           : <EmptyState title="No to-dos yet" body={archived ? undefined : 'Organizers add the work for this event.'} />
       ) : null}
+      {tasks.data && filtered && shown.length > 0 ? (
+        <p className="todo-showing" role="status">
+          Showing {shown.length} of {all.length}. <button type="button" className="ros-retry-link" onClick={clearFilters}>Show all</button>
+        </p>
+      ) : null}
       {tasks.data && all.length > 0 && shown.length === 0 ? (
-        <EmptyState title="Nothing assigned to you" action={<Button variant="secondary" onClick={() => setWho('everyone')}>Show everyone</Button>} />
+        mine && due === 'any' && !query.trim()
+          ? <EmptyState title="Nothing assigned to you" action={<Button variant="secondary" onClick={() => setWho('everyone')}>Show everyone</Button>} />
+          : <EmptyState title="No to-dos match" action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
       ) : null}
 
       {tasks.data && (open.length > 0 || inline) ? (
         <div className="todo-list" role="list" aria-label="To-dos">
-          {inline ? <div className="todo-head" aria-hidden="true"><span /><span>To-do</span><span>Date</span><span>Person</span><span /></div> : null}
+          {inline ? <div className="todo-head" aria-hidden="true"><span /><span>To-do</span><span>Date</span><span>People</span><span /></div> : null}
           {open.map(renderRow)}
           {inline ? <AddRow ctx={ctx} onSaved={saved} autoFocus={focusBefore} /> : null}
         </div>
       ) : null}
-      {inline ? <p className="ros-add-hint">Type a date like <kbd>fri</kbd> or <kbd>10/17</kbd>. Enter saves; paste several lines to add several to-dos.</p> : null}
+      {inline ? <p className="ros-add-hint">Type <kbd>@</kbd> to assign someone, and a date like <kbd>fri</kbd> or <kbd>10/17</kbd>. Enter saves; paste several lines to add several to-dos.</p> : null}
 
       {done.length > 0 ? (
         <details className="todo-done">
@@ -236,7 +351,7 @@ export function EventTasksPage() {
 function useCheck(ctx: Ctx, task: TaskRecord, version: number, onSaved: (task: TaskRecord) => void, onVersion: (version: number) => void) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const canCheck = !ctx.event.archivedAt && (canManageEvents(ctx.workspace.role) || task.assigneeMembershipId === ctx.workspace.membershipId)
+  const canCheck = !ctx.event.archivedAt && (canManageEvents(ctx.workspace.role) || isMine(task, ctx.workspace.membershipId))
   async function toggle(checked: boolean) {
     setBusy(true)
     setError(null)
@@ -257,10 +372,11 @@ function useCheck(ctx: Ctx, task: TaskRecord, version: number, onSaved: (task: T
   return { box, error, retry: () => toggle(task.status !== 'done') }
 }
 
-function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
+function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemove }: {
   ctx: Ctx
   task: TaskRecord
   startOpen: boolean
+  reorder?: Reorder
   onSaved: (task: TaskRecord) => void
   onRefresh: () => Promise<TaskRecord[] | undefined>
   onRemove: (task: TaskRecord, version: number) => void
@@ -272,6 +388,7 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
   const [error, setError] = useState<string | null>(null)
   const [notesOpen, setNotesOpen] = useState(startOpen)
   const menu = useRef<HTMLDetailsElement>(null)
+  const saving = useRef(false)
   const dirty = !same(draft, base)
   const check = useCheck(ctx, task, version, onSaved, setVersion)
   const label = task.title
@@ -291,17 +408,19 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
   }
 
   async function save(current: Draft = draft) {
-    if (same(current, base) || state === 'saving') return
+    // Closing the people picker and leaving the row can both ask to save in one click.
+    if (same(current, base) || state === 'saving' || saving.current) return
     const dueDate = parseDateInput(current.date, ctx.today)
     if (!current.title.trim()) { setState('error'); setError('Enter a to-do.'); return }
     if (dueDate === null) { setState('error'); setError('Enter a date like fri or 10/17.'); return }
+    saving.current = true
     setState('saving')
     setError(null)
     const scope = `save_task:${task.id}`
     try {
       const result = await saveTask({
         workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: task.id, title: current.title.trim(), notes: current.notes,
-        assigneeMembershipId: current.assignee || null, dueDate: dueDate || null, status: task.status,
+        personIds: current.people, dueDate: dueDate || null, status: task.status,
         expectedVersion: version, requestKey: getRequestKey(scope),
       })
       clearRequestKey(scope)
@@ -315,6 +434,8 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
       const failure = toAppError(caught)
       setState(failure.code === 'CONFLICT' ? 'conflict' : 'error')
       setError(failure.code === 'CONFLICT' ? 'Someone else changed this to-do. Your text is kept.' : failure.message)
+    } finally {
+      saving.current = false
     }
   }
 
@@ -336,6 +457,11 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
 
   function onKeyDown(key: KeyboardEvent<HTMLDivElement>) {
     const target = key.target as HTMLElement
+    if (reorder && key.altKey && (key.key === 'ArrowUp' || key.key === 'ArrowDown')) {
+      key.preventDefault()
+      ;(key.key === 'ArrowUp' ? reorder.moveUp : reorder.moveDown)?.()
+      return
+    }
     if (key.key === 'Escape') {
       key.preventDefault()
       setDraft(base)
@@ -355,11 +481,44 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
 
   return (
     <div id={`todo-${task.id}`} role="listitem" className="todo-row todo-row-edit" data-done={task.status === 'done' ? '' : undefined}
-      onBlur={onBlur} onKeyDown={onKeyDown}>
+      data-dragging={reorder?.dragging ? '' : undefined} data-drop={reorder?.dropAt ?? undefined}
+      onBlur={onBlur} onKeyDown={onKeyDown}
+      onDragOver={reorder ? (over) => {
+        if (!over.dataTransfer.types.includes(DRAG_TYPE)) return
+        over.preventDefault()
+        over.dataTransfer.dropEffect = 'move'
+        const box = over.currentTarget.getBoundingClientRect()
+        reorder.onDragOver(over.clientY < box.top + box.height / 2 ? 'before' : 'after')
+      } : undefined}
+      onDrop={reorder ? (dropped) => {
+        if (!dropped.dataTransfer.types.includes(DRAG_TYPE)) return
+        dropped.preventDefault()
+        reorder.onDrop()
+      } : undefined}>
+      {reorder ? (
+        <button type="button" className="todo-drag" draggable aria-label={`Move ${label}`} title="Drag to reorder, or press Alt+↑ / Alt+↓"
+          onDragStart={(start) => {
+            start.dataTransfer.effectAllowed = 'move'
+            start.dataTransfer.setData(DRAG_TYPE, task.id)
+            const row = start.currentTarget.closest('.todo-row')
+            if (row) start.dataTransfer.setDragImage(row, 24, 20)
+            reorder.onDragStart()
+          }}
+          onDragEnd={reorder.onDragEnd}
+          onKeyDown={(key) => {
+            if (key.key !== 'ArrowUp' && key.key !== 'ArrowDown') return
+            key.preventDefault()
+            key.stopPropagation()
+            ;(key.key === 'ArrowUp' ? reorder.moveUp : reorder.moveDown)?.()
+          }}>
+          <GripVertical aria-hidden="true" />
+        </button>
+      ) : null}
       <div className="todo-cells">
         {check.box}
-        <input className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off"
-          onChange={(change) => update({ title: change.target.value })} />
+        <MentionInput className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off"
+          members={ctx.members} onValue={(title) => update({ title })}
+          onPick={(id) => setDraft((current) => ({ ...current, people: addPerson(current.people, id) }))} />
         <div className="todo-date-cell">
           <input className="todo-date-input" aria-label={`Date for ${label}`} value={draft.date} placeholder="No date" autoComplete="off"
             onChange={(change) => update({ date: change.target.value })}
@@ -367,23 +526,18 @@ function EditableRow({ ctx, task, startOpen, onSaved, onRefresh, onRemove }: {
           {resolved ? <span className="todo-resolved">{resolved}</span> : null}
           {task.overdue && task.status !== 'done' && !dirty ? <span className="todo-overdue">Overdue</span> : null}
         </div>
-        <select className="todo-person-select" aria-label={`Person for ${label}`} value={draft.assignee}
-          onChange={(change) => {
-            // A pick is a finished choice, so it saves now (with anything else typed in the row).
-            const next = { ...draft, assignee: change.target.value }
-            update({ assignee: next.assignee })
-            void save(next)
-          }}>
-          <option value="">Unassigned</option>
-          {task.assigneeFormer && draft.assignee === task.assigneeMembershipId ? <option value={draft.assignee}>Former member</option> : null}
-          {ctx.members.map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>)}
-        </select>
+        {/* Picks save once the list closes (or the row loses focus), with anything else typed in the row. */}
+        <PeoplePicker label={`People for ${label}`} selected={draft.people} members={ctx.members}
+          former={task.people.filter((person) => person.former)} disabled={false} emptyLabel="Unassigned"
+          onChange={(people) => update({ people })} onClose={() => void save()} />
         <div className="todo-row-actions">
           <button type="button" className="todo-notes-toggle" aria-expanded={notesOpen} aria-controls={notesId}
             aria-label={`Notes for ${label}`} data-has-notes={draft.notes ? '' : undefined} onClick={() => setNotesOpen((value) => !value)}>
             Notes
           </button>
           <details ref={menu} className="ros-row-menu"><summary aria-label={`Actions for ${label}`}>•••</summary><div>
+            {reorder?.moveUp ? <button type="button" onClick={() => { menu.current?.removeAttribute('open'); reorder.moveUp?.() }}>Move up</button> : null}
+            {reorder?.moveDown ? <button type="button" onClick={() => { menu.current?.removeAttribute('open'); reorder.moveDown?.() }}>Move down</button> : null}
             <button type="button" className="ros-danger-action" onClick={() => { menu.current?.removeAttribute('open'); onRemove(task, version) }}>Remove</button>
           </div></details>
         </div>
@@ -456,7 +610,7 @@ function ReadRow({ ctx, task, startOpen, archived, onOpen, onSaved, onRefresh }:
 }
 
 function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task: TaskRecord) => void; autoFocus?: boolean }) {
-  const blank: Draft = { title: '', date: '', assignee: '', notes: '' }
+  const blank: Draft = { title: '', date: '', people: [], notes: '' }
   const [draft, setDraft] = useState(blank)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -477,10 +631,12 @@ function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task:
     setError(null)
   }
 
-  function create(title: string, requestScope: string) {
+  /** A finished @name in the line assigns that teammate too. */
+  function create(line: string, requestScope: string) {
+    const { title, ids } = takeMentions(line, ctx.members)
     return saveTask({
-      workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: null, title, notes: '',
-      assigneeMembershipId: draft.assignee || null, dueDate: parsed || null, status: 'todo', expectedVersion: 1,
+      workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: null, title: title || line, notes: '',
+      personIds: ids.reduce(addPerson, draft.people), dueDate: parsed || null, status: 'todo', expectedVersion: 1,
       requestKey: getRequestKey(requestScope),
     })
   }
@@ -544,27 +700,25 @@ function AddRow({ ctx, onSaved, autoFocus = false }: { ctx: Ctx; onSaved: (task:
     void save()
   }
 
-  const who = ctx.members.find((member) => member.id === draft.assignee)?.displayName
+  const who = draft.people.map((id) => ctx.members.find((member) => member.id === id)?.displayName).filter(Boolean).join(', ')
   const shared = [parsed ? formatDueDate(parsed, ctx.today) : null, who].filter(Boolean).join(' and ')
 
   return (
     <div role="listitem" className="todo-row todo-row-edit todo-add-row" onKeyDown={onKeyDown}>
       <div className="todo-cells">
         <span className="todo-check" aria-hidden="true" />
-        <input ref={titleRef} className="todo-title-input" aria-label="New to-do" value={draft.title} maxLength={200}
-          placeholder="Add a to-do" autoComplete="off" disabled={busy} onPaste={onPaste}
-          onChange={(change) => update({ title: change.target.value })} />
+        <MentionInput inputRef={titleRef} className="todo-title-input" aria-label="New to-do" value={draft.title} maxLength={200}
+          placeholder="Add a to-do, @ to assign" autoComplete="off" disabled={busy} onPaste={onPaste}
+          members={ctx.members} onValue={(title) => update({ title })}
+          onPick={(id) => setDraft((current) => ({ ...current, people: addPerson(current.people, id) }))} />
         <div className="todo-date-cell">
           <input className="todo-date-input" aria-label="Date for new to-do" value={draft.date} placeholder="No date" autoComplete="off" disabled={busy}
             onChange={(change) => update({ date: change.target.value })}
             onBlur={() => { if (parsed) update({ date: formatDueDate(parsed, ctx.today) }) }} />
           {parsed && draft.date !== formatDueDate(parsed, ctx.today) ? <span className="todo-resolved">{formatDueDate(parsed, ctx.today)}</span> : null}
         </div>
-        <select className="todo-person-select" aria-label="Person for new to-do" value={draft.assignee} disabled={busy}
-          onChange={(change) => update({ assignee: change.target.value })}>
-          <option value="">Unassigned</option>
-          {ctx.members.map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>)}
-        </select>
+        <PeoplePicker label="People for new to-do" selected={draft.people} members={ctx.members} former={[]}
+          disabled={busy} emptyLabel="Unassigned" onChange={(people) => update({ people })} />
         <div className="todo-row-actions">
           <Button aria-label="Add to-do" busy={busy && !batch} busyLabel="Adding…" onClick={save}>Add</Button>
         </div>
@@ -602,12 +756,12 @@ function TaskSheet({ ctx, task, returnFocus, fallbackFocus, onClose, onSaved, on
   const formId = useId()
   const [title, setTitle] = useState(task?.title ?? '')
   const [date, setDate] = useState(task?.dueDate ?? '')
-  const [assignee, setAssignee] = useState(task?.assigneeMembershipId ?? '')
+  const [people, setPeople] = useState(task?.people.map((person) => person.id) ?? [])
   const [notes, setNotes] = useState(task?.notes ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [discard, setDiscard] = useState(false)
-  const dirty = title !== (task?.title ?? '') || date !== (task?.dueDate ?? '') || assignee !== (task?.assigneeMembershipId ?? '') || notes !== (task?.notes ?? '')
+  const dirty = title !== (task?.title ?? '') || date !== (task?.dueDate ?? '') || !samePeople(people, task?.people.map((person) => person.id) ?? []) || notes !== (task?.notes ?? '')
   const scope = task ? `save_task:${task.id}` : `save_task:${ctx.event.id}`
 
   function requestClose() {
@@ -625,7 +779,7 @@ function TaskSheet({ ctx, task, returnFocus, fallbackFocus, onClose, onSaved, on
     try {
       const result = await saveTask({
         workspaceId: ctx.workspace.id, eventId: ctx.event.id, taskId: task?.id ?? null, title: title.trim(), notes,
-        assigneeMembershipId: assignee || null, dueDate: date || null, status: task?.status ?? 'todo',
+        personIds: people, dueDate: date || null, status: task?.status ?? 'todo',
         expectedVersion: task?.version ?? 1, requestKey: getRequestKey(scope),
       })
       clearRequestKey(scope)
@@ -653,13 +807,13 @@ function TaskSheet({ ctx, task, returnFocus, fallbackFocus, onClose, onSaved, on
           <SheetDescription>{ctx.event.title}</SheetDescription>
         </SheetHeader>
         <form id={formId} className="app-panel-body" onSubmit={save}>
-          <Field label="To-do"><input className="app-input" value={title} maxLength={200} disabled={busy} onChange={(change) => setTitle(change.target.value)} /></Field>
+          <Field label="To-do"><MentionInput className="app-input" value={title} maxLength={200} disabled={busy} autoComplete="off"
+            members={ctx.members} onValue={setTitle} onPick={(id) => setPeople((current) => addPerson(current, id))} /></Field>
           <Field label="Date"><input className="app-input" type="date" value={date} disabled={busy} onChange={(change) => setDate(change.target.value)} /></Field>
-          <Field label="Person"><select className="app-select" value={assignee} disabled={busy} onChange={(change) => setAssignee(change.target.value)}>
-            <option value="">Unassigned</option>
-            {task?.assigneeFormer && assignee === task.assigneeMembershipId ? <option value={assignee}>Former member</option> : null}
-            {ctx.members.map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>)}
-          </select></Field>
+          <div className="app-field"><span className="app-label">People</span>
+            <PeoplePicker label="People" selected={people} members={ctx.members} former={task?.people.filter((person) => person.former) ?? []}
+              disabled={busy} emptyLabel="Unassigned" onChange={setPeople} />
+          </div>
           <Field label="Notes"><textarea className="app-textarea" value={notes} maxLength={2000} disabled={busy} onChange={(change) => setNotes(change.target.value)} /></Field>
           {error ? <p className="app-error-text" role="alert">{error}</p> : null}
           {discard ? <div role="alert" className="app-banner">

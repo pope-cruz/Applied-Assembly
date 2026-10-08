@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('f6400000-0000-4000-8000-000000000001', 'files-owner@example.test'),
@@ -82,6 +82,15 @@ select throws_ok($$select public.restore_event_attachment('f6400000-0000-4000-80
 select is(jsonb_array_length(public.list_event_attachments('f6400000-0000-4000-8000-0000000000aa', 'f6400000-0000-4000-8000-0000000000e1', true)), 2, 'Organizer can list removed items to restore them');
 select set_config('request.jwt.claim.sub', 'f6400000-0000-4000-8000-000000000002', true);
 select is(jsonb_array_length(public.list_event_attachments('f6400000-0000-4000-8000-0000000000aa', 'f6400000-0000-4000-8000-0000000000e1', true)), 1, 'Member never sees removed items');
+
+-- Renaming, version-checked; only organizers rename.
+select throws_ok($$select public.rename_event_attachment('f6400000-0000-4000-8000-0000000000aa', 'f6400000-0000-4000-8000-0000000000f1', 'Mine now', 1)$$,
+  'P0001', 'FORBIDDEN', 'Members can''t rename');
+select set_config('request.jwt.claim.sub', 'f6400000-0000-4000-8000-000000000001', true);
+select is(public.rename_event_attachment('f6400000-0000-4000-8000-0000000000aa', 'f6400000-0000-4000-8000-0000000000f1', '  Signed agreement  ', 1)->>'title',
+  'Signed agreement', 'Organizer renames a file');
+select throws_ok($$select public.rename_event_attachment('f6400000-0000-4000-8000-0000000000aa', 'f6400000-0000-4000-8000-0000000000f1', '   ', 2)$$,
+  'P0001', 'VALIDATION', 'A name can''t be blank');
 
 reset role;
 select * from finish();

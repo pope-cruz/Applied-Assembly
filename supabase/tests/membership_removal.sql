@@ -1,6 +1,6 @@
 -- Team administration: removed members lose access, IDs from other workspaces stay unavailable, and ownership moves safely.
 begin;
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email) values
  ('d3000000-0000-4000-8000-000000000001', 'team-owner@example.test'),
@@ -53,7 +53,8 @@ select throws_ok($$select public.set_task_status('d3000000-0000-4000-8000-000000
 select set_config('request.jwt.claim.sub', 'd3000000-0000-4000-8000-000000000001', true);
 select is(public.list_event_tasks('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000e1', 'all', 'anyone', 1)->'rows'->0->>'assigneeFormer', 'true', 'Former assignment is labeled as a former member');
 select is(jsonb_array_length(public.list_event_tasks('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000e1', 'open', 'unassigned', 1)->'rows'), 1, 'Open tasks held by removed members count as unassigned');
-select throws_ok($$select public.save_task('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000e1', 'd3000000-0000-4000-8000-0000000000c1', 'Welcome desk', '', 'd3000000-0000-4000-8000-0000000000b3', null, 'todo', 1, null)$$, 'P0001', 'VALIDATION', 'Removed member cannot be assigned again');
+select throws_ok($$select public.save_task('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000e1', null, 'Badges', '', 'd3000000-0000-4000-8000-0000000000b3', null, 'todo', 1, 'removed-member-new-task')$$, 'P0001', 'VALIDATION', 'Removed member cannot be assigned again');
+select lives_ok($$select public.save_task('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000e1', 'd3000000-0000-4000-8000-0000000000c1', 'Welcome desk', '', 'd3000000-0000-4000-8000-0000000000b3', null, 'todo', 1, null)$$, 'A to-do they already held can still be edited');
 
 -- Ownership transfer leaves exactly one owner.
 select lives_ok($$select public.transfer_ownership('d3000000-0000-4000-8000-0000000000aa', 'd3000000-0000-4000-8000-0000000000b2', 1, 1)$$, 'Owner transfers ownership to the organizer');

@@ -993,7 +993,20 @@
 .brie-app .todo-who { display: inline-flex; padding: 2px; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-subtle); }
 .brie-app .todo-who button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 6px; background: none; color: var(--app-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .brie-app .todo-who button[aria-pressed='true'] { background: var(--app-canvas); color: var(--app-ink); font-weight: 500; box-shadow: 0 0 0 1px var(--app-border); }
+.brie-app .todo-view { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.brie-app .todo-search { flex: 1 1 200px; max-width: 280px; min-height: 36px; font-size: 13px; }
+.brie-app .todo-view-select { display: inline-flex; align-items: center; gap: 6px; color: var(--app-muted); font-size: 13px; }
+.brie-app .todo-view-select .app-select { width: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.brie-app .todo-showing { margin: 0 0 8px; color: var(--app-muted); font-size: 13px; }
+@media (max-width: 767px) {
+  .brie-app .todo-view { justify-content: flex-start; width: 100%; }
+  .brie-app .todo-search { max-width: none; flex-basis: 100%; }
+}
 .brie-app .todo-list { border-top: 1px solid var(--app-border); }
+.brie-app .mention { position: relative; min-width: 0; }
+.brie-app .mention-list { position: absolute; z-index: 30; top: calc(100% + 2px); left: 0; min-width: 200px; max-width: 320px; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-canvas); box-shadow: 0 8px 24px rgb(0 0 0 / 0.08); }
+.brie-app .mention-list li { padding: 6px 8px; border-radius: 4px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+.brie-app .mention-list li[aria-selected='true'] { background: var(--app-hover); }
 .brie-app .todo-head,
 .brie-app .todo-cells { display: grid; grid-template-columns: 24px minmax(0, 1fr) 190px 160px 84px; align-items: start; gap: 8px; }
 .brie-app .todo-head { padding: 8px 10px; border-bottom: 1px solid var(--app-border); color: var(--app-muted); background: var(--app-subtle); font-size: 12px; line-height: 18px; font-weight: 500; }
@@ -1039,6 +1052,22 @@
 .brie-app .todo-notes-toggle[data-has-notes] { color: var(--app-ink); font-weight: 500; }
 .brie-app .todo-notes-toggle[data-has-notes]::after { content: ' •'; }
 .brie-app .todo-row-status:not(:empty) { padding: 2px 0 4px 36px; font-size: 12px; line-height: 18px; }
+.brie-app .todo-cells .ros-people-picker { min-width: 0; font-size: 13px; }
+.brie-app .todo-cells .ros-people-picker summary { min-height: 40px; padding: 9px 6px; border-color: transparent; border-radius: 4px; line-height: 20px; list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.brie-app .todo-cells .ros-people-picker summary::-webkit-details-marker { display: none; }
+.brie-app .todo-cells .ros-people-picker:is(:hover, [open]) summary,
+.brie-app .todo-add-row .todo-cells .ros-people-picker summary { border-color: var(--app-border); background: var(--app-canvas); }
+.brie-app .todo-cells .ros-people-picker fieldset { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 200px; max-height: 280px; overflow-y: auto; box-shadow: 0 8px 24px rgb(0 0 0 / 0.08); }
+/* Reordering: a handle in the gutter, and a line where the row will land. */
+.brie-app .todo-row-edit { position: relative; }
+.brie-app .todo-drag { position: absolute; top: 14px; left: -22px; display: grid; place-items: center; width: 20px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--app-muted); cursor: grab; opacity: 0; transition: opacity 120ms cubic-bezier(0.22,1,0.36,1); }
+.brie-app .todo-drag svg { width: 14px; height: 14px; }
+.brie-app .todo-drag:hover { background: var(--app-hover); color: var(--app-ink); }
+.brie-app .todo-drag:active { cursor: grabbing; }
+.brie-app .todo-row-edit:is(:hover, :focus-within) .todo-drag, .brie-app .todo-drag:focus-visible { opacity: 1; }
+.brie-app .todo-row[data-dragging] { opacity: 0.4; }
+.brie-app .todo-row[data-drop='before'] { box-shadow: inset 0 2px 0 var(--app-primary); }
+.brie-app .todo-row[data-drop='after'] { box-shadow: inset 0 -2px 0 var(--app-primary); }
 .brie-app .todo-row-status .app-error-text { margin: 0; }
 .brie-app .todo-read { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; }
 .brie-app .todo-read .todo-check { margin-top: 3px; margin-left: 0; flex: none; }
@@ -1177,7 +1206,7 @@
   .brie-app .app-event-row:is(:hover, :focus-within) .app-row-actions { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brie-app .app-row-actions, .brie-app .todo-notes-toggle, .brie-app .ros-row-menu summary { transition: none; }
+  .brie-app .app-row-actions, .brie-app .todo-notes-toggle, .brie-app .ros-row-menu summary, .brie-app .todo-drag { transition: none; }
 }
 
 /* Event files and links. */
@@ -1192,6 +1221,7 @@
 .brie-app .event-file-icon { flex: none; width: 16px; height: 16px; color: var(--app-muted); }
 .brie-app .event-file-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .brie-app .event-file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.brie-app .event-file-rename { min-height: 32px; padding: 4px 8px; font-weight: 500; }
 .brie-app a.event-file-title { color: var(--app-ink); text-decoration: none; }
 .brie-app a.event-file-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .brie-app .event-file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--app-muted); font-size: 12px; line-height: 18px; }

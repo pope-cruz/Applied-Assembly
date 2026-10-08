@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Image as ImageIcon, Link2 } from 'lucide-react'
 import { Button } from '../../components/ui'
 import {
   addEventFile, addEventLink, EVENT_FILE_MAX_BYTES, listEventAttachments, removeEventAttachment,
-  restoreEventAttachment, signEventFiles, type WorkspaceSummary,
+  renameEventAttachment, restoreEventAttachment, signEventFiles, type WorkspaceSummary,
 } from '../../data/api'
 import { toAppError } from '../../data/errors'
 import { canManageEvents, type EventAttachment, type EventRecord } from '../../data/types'
@@ -41,6 +41,8 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
   const [dragging, setDragging] = useState(false)
   const [undo, setUndo] = useState<EventAttachment | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  // A pasted file or link opens ready to rename: a pasted screenshot is just “image.png”.
+  const [renaming, setRenaming] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const refresh = useCallback(
@@ -48,7 +50,7 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
     [queryClient, workspace.id, event.id],
   )
 
-  const upload = useCallback(async (files: File[]) => {
+  const upload = useCallback(async (files: File[], { rename = false } = {}) => {
     const batch = files.map((file) => ({ file, key: crypto.randomUUID() }))
     setUploads((current) => [...current, ...batch.map(({ file, key }) => ({
       key, name: file.name || 'Pasted file',
@@ -57,7 +59,8 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
     await Promise.all(batch.map(async ({ file, key }) => {
       if (file.size > EVENT_FILE_MAX_BYTES) return
       try {
-        await addEventFile(workspace.id, event.id, file)
+        const added = await addEventFile(workspace.id, event.id, file)
+        if (rename) setRenaming(added.id)
         setUploads((current) => current.filter((item) => item.key !== key))
       } catch (caught) {
         const message = toAppError(caught).message
@@ -67,11 +70,12 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
     await refresh()
   }, [workspace.id, event.id, refresh])
 
-  const addLink = useCallback(async (url: string, title?: string) => {
+  const addLink = useCallback(async (url: string, title?: string, { rename = false } = {}) => {
     setActionError(null)
     try {
-      await addEventLink(workspace.id, event.id, url, title?.trim() || linkTitle(url))
+      const added = await addEventLink(workspace.id, event.id, url, title?.trim() || linkTitle(url))
       await refresh()
+      if (rename) setRenaming(added.id)
       return true
     } catch (caught) {
       setActionError(toAppError(caught).message)
@@ -98,9 +102,9 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
     function onPaste(paste: ClipboardEvent) {
       if (isEditable(paste.target) || !paste.clipboardData) return
       const files = Array.from(paste.clipboardData.files)
-      if (files.length) { paste.preventDefault(); void upload(files); return }
+      if (files.length) { paste.preventDefault(); void upload(files, { rename: files.length === 1 }); return }
       const link = normalizeLink(paste.clipboardData.getData('text/plain'))
-      if (link && /^https?:\/\//i.test(paste.clipboardData.getData('text/plain').trim())) { paste.preventDefault(); void addLink(link) }
+      if (link && /^https?:\/\//i.test(paste.clipboardData.getData('text/plain').trim())) { paste.preventDefault(); void addLink(link, undefined, { rename: true }) }
     }
     window.addEventListener('dragenter', onEnter)
     window.addEventListener('dragleave', onLeave)
@@ -124,6 +128,19 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
       setActionError(toAppError(caught).message)
     }
     await refresh()
+  }
+
+  async function rename(item: EventAttachment, title: string) {
+    setActionError(null)
+    try {
+      await renameEventAttachment(workspace.id, item.id, title, item.version)
+      await refresh()
+      return null
+    } catch (caught) {
+      const failure = toAppError(caught)
+      if (failure.code === 'CONFLICT') await refresh()
+      return failure.code === 'CONFLICT' ? 'Someone else changed this. Try again.' : failure.message
+    }
   }
 
   async function restore(item: EventAttachment) {
@@ -170,7 +187,8 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
         <ul className="event-files-list">
           {active.map((item) => (
             <AttachmentRow key={item.id} item={item} href={item.kind === 'link' ? item.url : signed.data?.[item.storagePath ?? '']}
-              manage={manage} onRemove={() => remove(item)} />
+              manage={manage} renaming={renaming === item.id} onRenaming={(on) => setRenaming(on ? item.id : null)}
+              onRename={(title) => rename(item, title)} onRemove={() => remove(item)} />
           ))}
           {uploads.map((item) => (
             <li key={item.key} className="event-file" aria-busy={item.error ? undefined : true}>
@@ -208,10 +226,14 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
   )
 }
 
-function AttachmentRow({ item, href, manage, onRemove }: {
+function AttachmentRow({ item, href, manage, renaming, onRenaming, onRename, onRemove }: {
   item: EventAttachment
   href: string | null | undefined
   manage: boolean
+  renaming: boolean
+  onRenaming: (on: boolean) => void
+  /** Resolves to an error message, or null once saved. */
+  onRename: (title: string) => Promise<string | null>
   onRemove: () => void
 }) {
   const menu = useRef<HTMLDetailsElement>(null)
@@ -227,17 +249,66 @@ function AttachmentRow({ item, href, manage, onRemove }: {
     <li className="event-file">
       <Icon className="event-file-icon" aria-hidden="true" />
       <div className="event-file-body">
-        {href
-          ? <a className="event-file-title" href={href} target="_blank" rel="noopener noreferrer" title={item.title}>{item.title}</a>
-          : <span className="event-file-title">{item.title}</span>}
+        {renaming
+          ? <RenameField item={item} onDone={() => onRenaming(false)} onRename={onRename} />
+          : href
+            ? <a className="event-file-title" href={href} target="_blank" rel="noopener noreferrer" title={item.title}>{item.title}</a>
+            : <span className="event-file-title">{item.title}</span>}
         <span className="event-file-meta">{meta}</span>
       </div>
-      {manage ? (
+      {manage && !renaming ? (
         <details ref={menu} className="ros-row-menu"><summary aria-label={`Actions for ${item.title}`}>•••</summary><div>
+          <button type="button" onClick={() => { menu.current?.removeAttribute('open'); onRenaming(true) }}>Rename</button>
           <button type="button" className="ros-danger-action" onClick={() => { menu.current?.removeAttribute('open'); onRemove() }}>Remove</button>
         </div></details>
       ) : null}
     </li>
+  )
+}
+
+/** Enter or leaving the field saves; Escape keeps the old name. A file's name is selected without its extension. */
+function RenameField({ item, onRename, onDone }: {
+  item: EventAttachment
+  onRename: (title: string) => Promise<string | null>
+  onDone: () => void
+}) {
+  const [title, setTitle] = useState(item.title)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const field = input.current
+    if (!field) return
+    field.focus()
+    const dot = item.kind === 'file' ? item.title.lastIndexOf('.') : -1
+    field.setSelectionRange(0, dot > 0 ? dot : item.title.length)
+  }, [item.kind, item.title])
+
+  async function save() {
+    if (busy) return
+    const next = title.trim()
+    if (!next || next === item.title) { onDone(); return }
+    setBusy(true)
+    const failure = await onRename(next)
+    setBusy(false)
+    if (failure) { setError(failure); input.current?.focus(); return }
+    onDone()
+  }
+
+  function onKeyDown(key: KeyboardEvent<HTMLInputElement>) {
+    if (key.key === 'Enter') { key.preventDefault(); void save() }
+    if (key.key === 'Escape') { key.preventDefault(); onDone() }
+  }
+
+  return (
+    <>
+      <input ref={input} className="app-input event-file-rename" aria-label={`Name for ${item.title}`} value={title} maxLength={200}
+        autoComplete="off" disabled={busy} aria-invalid={error ? true : undefined}
+        onChange={(change) => { setTitle(change.target.value); setError(null) }}
+        onKeyDown={onKeyDown} onBlur={() => { if (!error) void save() }} />
+      {error ? <span className="app-error-text" role="alert">{error}</span> : null}
+    </>
   )
 }
 
