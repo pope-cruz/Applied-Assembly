@@ -1,5 +1,9 @@
 # Slice completion ledger
 
+## Landing page: Applied Assembly — 2026-10-09
+
+The landing at `/` is rebranded as Applied Assembly, “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Same layout and mockups, new look: graphite on warm paper with one signal orange, mono section labels (01 Plan and run, 02 Remember, 03 Connect, 04 Next), a four-block mark and favicon, and a dithered `Dithering` shader with a schematic grid in place of the vineyard photo, which is deleted. Assistant examples are now a hack night, an ML workshop, an AI demo night, and a sponsor dinner. A new “What we’re assembling next” section lists four directions (sponsors, projects and judging, mentors and speakers, co-hosting), each marked Exploring and introduced as not built. The app at `/app` still says Brie. Verified: lint, build, 363 unit tests, and the eight public landing browser tests at five viewports.
+
 ## Landing page redesign — 2026-10-05
 
 The landing at `/` now shows the product instead of describing it. A floating nav and “Start free” go to sign-in; the waitlist button, which linked to a missing `#waitlist`, and “Brie is coming soon” are gone. Sections: hero with an animated event page in the dithered vineyard frame and a phone view; a strip of event types; five feature cards (keyboard entry, the day-of calendar, phone now/next, the PDF, venue request to-dos); attendance history; four assistant examples that type a request, show the MCP tool steps, and land a cited draft; and a closing call to action. Mockups are drawings in code (`src/components/mockups/`) with fictional data, not screenshots. Animation uses `motion`, runs only on screen, and holds the finished frame under reduced motion. [PRODUCT.md](../PRODUCT.md#surface-boundary) records the new landing rules.
@@ -22,7 +26,7 @@ Production at [brie.pope.dev](https://brie.pope.dev) is verified against `main` 
 
 The operator enabled the daily `brie-daily-import-cleanup` cron at 03:15 UTC. Full local recovery now passes on separate Supabase instances with actual restored-user Mailpit sign-in and separately restored file bytes. Added repeatable browser draft/5,000-row checks, WebKit coverage, and recovery CI. Follow-up keyboard checks found and fixed focus return from Invite, event details, and phone task panels, including the Safari mobile-menu opener. These repository changes are committed in PR #30 and pass hosted CI; their production deployment remains unverified.
 
-Remaining external checks are tracked in [DEPLOYMENT.md](DEPLOYMENT.md#open-release-items): real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable off-host database/Storage backups, maintainer license/vineyard image provenance, and production deployment of PR #30. Evidence and limits are in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02), [DATA_RELIABILITY.md](DATA_RELIABILITY.md), and [LICENSING.md](LICENSING.md). Historical entries below retain their original scope and counts.
+Remaining external checks are tracked in [DEPLOYMENT.md](DEPLOYMENT.md#open-release-items): real inbox code/invitation delivery, physical iPhone PDF behavior, hosted staging capacity, durable off-host database/Storage backups, maintainer license, and production deployment of PR #30. Evidence and limits are in [DEPLOYMENT.md](DEPLOYMENT.md#production-verification--2026-10-02), [DATA_RELIABILITY.md](DATA_RELIABILITY.md), and [LICENSING.md](LICENSING.md). Historical entries below retain their original scope and counts.
 
 ## Event files and links — 2026-10-02
 

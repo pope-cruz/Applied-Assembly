@@ -35,9 +35,10 @@ Operational, intentional, calm. Use direct language: “Assign task,” “Add s
 
 ## Surface boundary
 
-The public landing page at `/` sells the product by showing it. Keep “Run events your way,” Helvetica Neue, the dithered vineyard image as the brand frame, and the green palette. Every section pairs a short two-tone claim (the claim in ink, the explanation in sage) with an animated drawing of a real Brie screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. Rules:
+The public landing page at `/` sells the product by showing it, under the Applied Assembly brand: “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Keep Helvetica Neue, the four-block mark, the dithered signal-orange field with its schematic grid as the brand frame, and the graphite-and-signal palette, with mono labels for section numbers and small print. Every section pairs a short two-tone claim (the claim in ink, the explanation in slate) with an animated drawing of a real screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. The app at `/app` is still named Brie until it is rebranded separately. Rules:
 
-- Show only what Brie does today, with fictional workspaces, people, and counts. No customer logos, testimonials, or metrics until they are real and permitted.
+- Show only what the product does today, with fictional workspaces, people, and counts. No customer logos, testimonials, or metrics until they are real and permitted.
+- The one exception is the “Next” section: directions under exploration, each marked Exploring and introduced as not built. Never describe them as available, and move one out only when it ships.
 - Mockups are decorative (`aria-hidden`); the surrounding text must carry the meaning on its own.
 - Animations play only while on screen and loop. Under reduced motion they hold their finished state, and shaders stop.
 - Every call to action goes to `/app/sign-in`; sign-up is open and free.

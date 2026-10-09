@@ -1,33 +1,13 @@
 import { useRef } from 'react'
-import { ImageDithering } from '@paper-design/shaders-react'
 import { motion, useScroll, useTransform } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
-import heroImage from '../assets/hero-landscape.jpg'
+import { AssemblyField } from './landing/AssemblyField'
 import { StartFree } from './landing/Nav'
 import { ease } from './landing/storyboard'
 import { EventWindow } from './mockups/EventWindow'
 import { PhoneNowNext } from './mockups/PhoneNowNext'
 
-const headline = ['Run', 'events', 'your', 'way.']
-
-export function VineyardShader({ className = '' }: { className?: string }) {
-  return (
-    <ImageDithering
-      originalColors
-      inverted={false}
-      type="8x8"
-      size={1.5}
-      colorSteps={5}
-      image={heroImage}
-      scale={1}
-      fit="cover"
-      colorBack="#00000000"
-      colorFront="#94FFAF"
-      colorHighlight="#EAFF94"
-      className={`absolute inset-0 h-full w-full bg-[#000C38] ${className}`}
-    />
-  )
-}
+const headline = ['The', 'infrastructure', 'for', 'technical', 'communities.']
 
 export function Hero() {
   const frame = useRef<HTMLDivElement>(null)
@@ -43,16 +23,16 @@ export function Hero() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.1, ease }}
-        className="group mb-8 inline-flex items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-4 text-[14px] text-sage transition-colors hover:text-ink"
+        className="group mb-8 inline-flex items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-4 text-[14px] text-slate transition-colors hover:text-ink"
       >
-        <span className="whitespace-nowrap rounded-full bg-lime px-2 py-0.5 text-[12px] font-medium text-ink">New</span>
+        <span className="whitespace-nowrap rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-white">New</span>
         <span className="whitespace-nowrap">
-          Draft plans<span className="hidden sm:inline"> from past events</span>
+          Draft plans over MCP<span className="hidden sm:inline"> from past events</span>
         </span>
         <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" />
       </motion.a>
 
-      <h1 className="px-2 text-[clamp(2.75rem,9vw,6.5rem)] leading-[0.98] tracking-[-0.055em] text-balance text-ink">
+      <h1 className="max-w-[14ch] px-2 text-[clamp(2.25rem,8.5vw,6.25rem)] leading-[0.98] tracking-[-0.055em] text-balance text-ink">
         {headline.map((word, index) => (
           <span key={word}>
             <motion.span
@@ -72,9 +52,10 @@ export function Hero() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.5, ease }}
-        className="mt-6 max-w-[34rem] px-4 text-[clamp(1.0625rem,2vw,1.3125rem)] leading-[1.5] tracking-[-0.015em] text-pretty text-sage"
+        className="mt-6 max-w-[36rem] px-4 text-[clamp(1.0625rem,2vw,1.3125rem)] leading-[1.5] tracking-[-0.015em] text-pretty text-slate"
       >
-        We built Brie so you can build, run &amp; iterate on events.
+        Applied Assembly runs the operations behind hack nights, workshops, and meetups: the plan before, the schedule on the day, and a record that
+        survives every handoff.
       </motion.p>
 
       <motion.div
@@ -95,7 +76,7 @@ export function Hero() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.8 }}
-        className="mt-4 text-[13px] text-sage"
+        className="mt-5 font-mono text-[12px] uppercase tracking-[0.06em] text-slate"
       >
         Free · Email sign-in · Works on any phone
       </motion.p>
@@ -105,10 +86,10 @@ export function Hero() {
           style={{ rotateX, scale, y: lift }}
           className="relative h-[520px] w-full origin-top overflow-clip rounded-[28px] md:h-[720px]"
         >
-          <VineyardShader />
+          <AssemblyField />
           <div
             className="pointer-events-none absolute inset-0"
-            style={{ backgroundImage: 'linear-gradient(180deg, oklab(0% 0 0 / 0%) 40%, oklab(18.5% -0.023 0.014 / 55%) 100%)' }}
+            style={{ backgroundImage: 'linear-gradient(180deg, rgb(11 12 14 / 0%) 40%, rgb(11 12 14 / 60%) 100%)' }}
           />
           <motion.div
             initial={{ opacity: 0, y: 80 }}

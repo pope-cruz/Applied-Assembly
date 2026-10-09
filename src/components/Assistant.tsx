@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { GrainGradient } from '@paper-design/shaders-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowUp, Check, Plus } from 'lucide-react'
-import { Reveal, SectionTitle, Typed } from './landing/motion'
+import { Eyebrow, Reveal, SectionTitle, Typed } from './landing/motion'
 import { ease, useStoryboard } from './landing/storyboard'
 
-// The assistant reads past plans through Brie's MCP server and proposes a
+// The assistant reads past plans through the MCP server and proposes a
 // draft. The draft cites its sources, states assumptions, and changes nothing
 // until an organizer accepts it.
 
@@ -24,23 +24,6 @@ type Scenario = {
 
 const scenarios: Scenario[] = [
   {
-    label: 'Founder dinner',
-    prompt: 'Plan a 40-person founder dinner based on our last two dinners.',
-    sources: ['Founder dinner · Mar 12 · 38 attended', 'Founder dinner · Nov 6 · 31 attended'],
-    venue: 'The Loft fits 45',
-    title: 'Founder dinner',
-    meta: '40 expected · The Loft',
-    todos: ['Book The Loft', 'Confirm founders', 'Order catering for 40', 'Print place cards'],
-    todoCount: 9,
-    runOfShow: [
-      ['6:30', 'Arrival'],
-      ['7:00', 'Welcome'],
-      ['7:10', 'Dinner'],
-      ['8:15', 'Fireside chat'],
-    ],
-    assumption: 'A headcount of 40 is above both past dinners (38 and 31).',
-  },
-  {
     label: 'Hack night',
     prompt: 'Draft our spring hack night from last fall’s, for 80 people.',
     sources: ['Fall Hack Night · Oct 9 · 44 attended'],
@@ -58,38 +41,55 @@ const scenarios: Scenario[] = [
     assumption: 'Food and mentors are scaled from 44 to 80 people.',
   },
   {
-    label: 'Team offsite',
-    prompt: 'Plan this year’s team offsite like last June’s.',
-    sources: ['Team offsite · Jun 4 · 26 attended'],
-    venue: 'Lakeview House fits 30',
-    title: 'Team offsite',
-    meta: '28 expected · Lakeview House',
-    todos: ['Book Lakeview House', 'Arrange the shuttle', 'Plan the strategy session', 'Order lunch for 28'],
-    todoCount: 11,
+    label: 'ML workshop',
+    prompt: 'Plan an intro to ML workshop like our last two Python workshops.',
+    sources: ['Python 101 · Feb 18 · 36 attended', 'Python for data · Mar 25 · 41 attended'],
+    venue: 'Lab 406 fits 45',
+    title: 'Intro to ML workshop',
+    meta: '40 expected · Lab 406',
+    todos: ['Book Lab 406', 'Test the notebook on lab machines', 'Recruit 4 TAs', 'Post setup instructions'],
+    todoCount: 9,
     runOfShow: [
-      ['9:00', 'Arrival'],
-      ['9:30', 'Kickoff'],
-      ['10:00', 'Strategy session'],
-      ['12:30', 'Lunch'],
+      ['6:00', 'Setup help'],
+      ['6:20', 'Concepts'],
+      ['6:50', 'Notebook walkthrough'],
+      ['7:40', 'Open lab'],
     ],
-    assumption: 'Same weekday and start time as last June.',
+    assumption: 'Headcount of 40, between the last two workshops (36 and 41).',
   },
   {
-    label: 'Speaker panel',
-    prompt: 'Plan a speaker panel in the same format as our fintech panel.',
-    sources: ['Fintech panel · Feb 20 · 64 attended'],
-    venue: 'Room 202 fits 70',
-    title: 'Speaker panel',
-    meta: '65 expected · Room 202',
-    todos: ['Invite three speakers', 'Send the speaker brief', 'Collect audience questions', 'Order speaker gifts'],
+    label: 'AI demo night',
+    prompt: 'Plan this month’s AI demo night in the same format as September’s.',
+    sources: ['AI demo night · Sep 17 · 92 attended'],
+    venue: 'Main lounge fits 120',
+    title: 'AI demo night',
+    meta: '100 expected · Main lounge',
+    todos: ['Confirm 6 demo slots', 'Collect demo slides', 'Test the projector and mics', 'Order food for 100'],
+    todoCount: 11,
+    runOfShow: [
+      ['6:30', 'Doors'],
+      ['7:00', 'Welcome'],
+      ['7:10', 'Demos'],
+      ['8:15', 'Mingling'],
+    ],
+    assumption: 'Six five-minute demos with Q&A, as in September.',
+  },
+  {
+    label: 'Sponsor dinner',
+    prompt: 'Plan a 30-person sponsor dinner before our hackathon, like last year’s.',
+    sources: ['Sponsor dinner · Mar 28 · 26 attended'],
+    venue: 'The Loft fits 35',
+    title: 'Sponsor dinner',
+    meta: '30 expected · The Loft',
+    todos: ['Book The Loft', 'Confirm sponsor guests', 'Print the hackathon one-pager', 'Order dinner for 30'],
     todoCount: 10,
     runOfShow: [
-      ['6:00', 'Doors'],
-      ['6:15', 'Panel'],
-      ['7:00', 'Audience Q&A'],
-      ['7:30', 'Networking'],
+      ['6:30', 'Arrival'],
+      ['7:00', 'Welcome'],
+      ['7:10', 'Dinner'],
+      ['8:00', 'Hackathon preview'],
     ],
-    assumption: 'Three speakers and one moderator, as at the fintech panel.',
+    assumption: 'A headcount of 30 is above last year’s 26.',
   },
 ]
 
@@ -119,10 +119,10 @@ function Demo({ scenario, storyboard, onDone }: { scenario: Scenario; storyboard
   return (
     <div ref={ref} aria-hidden className="relative grid gap-4 p-4 text-left sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-6 lg:p-12">
       <div className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-[#141A16]/95 p-5 text-white shadow-[0_30px_60px_-25px_rgb(0_0_0/0.6)] backdrop-blur">
+        <div className="rounded-2xl bg-night/95 p-5 text-white shadow-[0_30px_60px_-25px_rgb(0_0_0/0.6)] backdrop-blur">
           <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/75">
-            <span className="size-1.5 rounded-full bg-mint" />
-            Brie connected · read and propose drafts
+            <span className="size-1.5 rounded-full bg-signal" />
+            Applied Assembly connected · read and propose drafts
           </p>
           <p className="min-h-[3.5em] text-[17px]/7 tracking-[-0.01em] sm:text-[19px]/8">
             <Typed key={`${scenario.label}-${cycle}`} text={scenario.prompt} speed={32} />
@@ -132,14 +132,14 @@ function Demo({ scenario, storyboard, onDone }: { scenario: Scenario; storyboard
             <motion.span
               animate={{ scale: step === 1 ? [1, 0.85, 1] : 1 }}
               transition={{ duration: 0.3 }}
-              className="grid size-9 place-items-center rounded-full bg-lime text-ink"
+              className="grid size-9 place-items-center rounded-full bg-signal text-ink"
             >
               <ArrowUp className="size-4" strokeWidth={2.5} />
             </motion.span>
           </div>
         </div>
 
-        <div className="min-h-[220px] rounded-2xl bg-[#141A16]/80 p-5 text-[13px] text-white/80 backdrop-blur">
+        <div className="min-h-[220px] rounded-2xl bg-night/80 p-5 text-[13px] text-white/80 backdrop-blur">
           <AnimatePresence initial={false}>
             {sent &&
               steps.map((label, index) => {
@@ -157,7 +157,7 @@ function Demo({ scenario, storyboard, onDone }: { scenario: Scenario; storyboard
                     >
                       <span className="truncate">{label}</span>
                       {finished ? (
-                        <Check className="size-3.5 shrink-0 text-mint" strokeWidth={2.5} />
+                        <Check className="size-3.5 shrink-0 text-flare" strokeWidth={2.5} />
                       ) : (
                         <span className="size-3 shrink-0 motion-safe:animate-spin rounded-full border-2 border-white/30 border-t-transparent" />
                       )}
@@ -256,11 +256,12 @@ export function Assistant() {
     <section id="assistant" className="scroll-mt-24 px-2 md:px-6">
       <div className="flex flex-col items-center text-center">
         <Reveal>
-          <SectionTitle claim="Plan with the assistant you already use." detail="It starts from your past events." className="mx-auto" />
+          <Eyebrow index="03" label="Connect" className="mb-6" />
+          <SectionTitle claim="Readable by the agents you already use." detail="Plans start from your past events." className="mx-auto" />
         </Reveal>
         <Reveal delay={0.08}>
-          <p className="mx-auto mt-6 max-w-[36rem] text-[17px]/7 tracking-[-0.015em] text-sage">
-            Connect Claude or any MCP client. Plans stay drafts until you accept them.
+          <p className="mx-auto mt-6 max-w-[36rem] text-[17px]/7 tracking-[-0.015em] text-slate">
+            Connect Claude or any MCP client to your workspace. Plans stay drafts until an organizer accepts them.
           </p>
         </Reveal>
         <Reveal delay={0.12}>
@@ -287,10 +288,10 @@ export function Assistant() {
       </div>
 
       <Reveal delay={0.1}>
-        <div className="relative mt-10 overflow-clip rounded-[28px] bg-forest">
+        <div className="relative mt-10 overflow-clip rounded-[28px] bg-night">
           <GrainGradient
-            colorBack="#0E2416"
-            colors={['#1F4D2E', '#94FFAF', '#EAFF94', '#536349']}
+            colorBack="#0B0C0E"
+            colors={['#2A1A12', '#FF5B1F', '#FFB088', '#3B3E44']}
             softness={0.8}
             intensity={0.25}
             noise={0.45}
@@ -310,7 +311,7 @@ export function Assistant() {
         {promises.map((promise, index) => (
           <Reveal key={promise.claim} delay={0.06 * index}>
             <p className="text-[17px]/7 tracking-[-0.015em] text-ink">
-              {promise.claim} <span className="text-sage">{promise.detail}</span>
+              {promise.claim} <span className="text-slate">{promise.detail}</span>
             </p>
           </Reveal>
         ))}
