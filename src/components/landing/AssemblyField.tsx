@@ -1,11 +1,12 @@
 import { ImageDithering } from '@paper-design/shaders-react'
-import hackathon from '../../assets/hero-hackathon.jpg'
-import meetup from '../../assets/closing-meetup.jpg'
+import hero from '../../assets/hero-event.jpg'
+import closing from '../../assets/closing-event.jpg'
 
-const photos = { hackathon, meetup } as const
+// Two crops of one photo from a real community event, supplied by the maintainer.
+const photos = { hero, closing } as const
 
 /** The brand frame: a real event photo, dithered in signal orange on night, under a schematic grid. Static, so reduced motion needs nothing extra. */
-export function AssemblyField({ photo = 'hackathon', className = '' }: { photo?: keyof typeof photos; className?: string }) {
+export function AssemblyField({ photo = 'hero', className = '' }: { photo?: keyof typeof photos; className?: string }) {
   return (
     <div aria-hidden className={`absolute inset-0 bg-night ${className}`}>
       <ImageDithering

@@ -7,8 +7,7 @@ Brie has no repository `LICENSE` and no license choice recorded in `package.json
 | Asset | Evidence | Remaining action |
 | --- | --- | --- |
 | `src/assets/hero-landscape.jpg` (removed) | 750×500 vineyard image with no recorded source. Removed on 2026-10-09 | None |
-| `src/assets/hero-hackathon.jpg` | 1200×800 photo of a hall of people at laptops, downloaded 2026-10-09 from `https://images.unsplash.com/photo-1504384308090-c894fdcc538d` under the [Unsplash License](https://unsplash.com/license) (free commercial use, attribution not required). Shown only dithered, in the landing hero | Confirm the photographer's name on the Unsplash photo page; it could not be opened from the build environment |
-| `src/assets/closing-meetup.jpg` | 1200×800 photo of a talk at a meetup, downloaded 2026-10-09 from `https://images.unsplash.com/photo-1591115765373-5207764f72e7` under the Unsplash License. Shown only dithered and dimmed, behind the closing call to action; the venue's sign is not legible | Same as above |
+| `src/assets/hero-event.jpg`, `src/assets/closing-event.jpg` | Two 1200×671 crops of one photo of a packed community event (a Startup Week talk), supplied by the maintainer on 2026-10-09. Metadata, including any location, was stripped. Shown only dithered, in the landing hero and closing | None; the maintainer supplied it for this use |
 | Helvetica Neue CSS fallback | Platform font name only; no font bytes are bundled | No additional font file notice identified |
 | Four Roboto fonts in pdfmake's virtual filesystem | Font copyright identifies The Roboto Project Authors; matching upstream Roboto Classic `OFL.txt` is SIL Open Font License 1.1 | Full upstream OFL text is preserved in the public notices |
 
