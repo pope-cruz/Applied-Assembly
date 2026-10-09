@@ -7,7 +7,7 @@ export function Closing() {
   return (
     <>
       <section className="relative mt-24 flex min-h-[480px] flex-col items-center justify-center overflow-clip rounded-[28px] px-6 py-24 text-center md:mt-36 md:min-h-[560px]">
-        <AssemblyField />
+        <AssemblyField photo="meetup" />
         <div className="pointer-events-none absolute inset-0 bg-night/55" />
         <Reveal className="relative flex flex-col items-center">
           <h2 className="max-w-[16ch] text-[clamp(2.25rem,6vw,4.5rem)] leading-[1.02] tracking-[-0.05em] text-balance text-white">
