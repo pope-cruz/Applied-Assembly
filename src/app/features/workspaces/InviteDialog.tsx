@@ -25,7 +25,7 @@ export function InviteDialog({
           onEscapeKeyDown={(event) => { if (invitation.busy) event.preventDefault() }}>
           <DialogPrimitive.Title className="app-section-title">Invite to {workspaceName}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="app-lede" style={{ marginBottom: 16 }}>
-            Brie emails your teammate a link. They sign in with that email to join.
+            We email your teammate a link. They sign in with that email to join.
           </DialogPrimitive.Description>
           <InviteFields invitation={invitation} />
           {invitation.error ? <p className="app-error-text" role="alert">{invitation.error}</p> : null}

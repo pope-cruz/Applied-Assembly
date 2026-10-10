@@ -9,7 +9,7 @@
 // its workspace, scope, and creator's current role on every request.
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'] as const
-export const SERVER_INFO = { name: 'brie', title: 'Brie', version: '1.0.0' } as const
+export const SERVER_INFO = { name: 'brie', title: 'Applied Assembly', version: '1.0.0' } as const
 
 export type KeyContext = {
   workspaceId: string
@@ -53,7 +53,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: 'get_workspace',
     title: 'Workspace details',
-    description: 'The Brie workspace this key belongs to: its name, default time zone, the current time, and what this key may do. Call this first.',
+    description: 'The Applied Assembly workspace this key belongs to: its name, default time zone, the current time, and what this key may do. Call this first.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { title: 'Workspace details', ...readOnly },
     scope: 'read',
@@ -116,7 +116,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'create_event_plan_draft',
     title: 'Propose a draft plan',
     description: [
-      'Propose a new event plan for an organizer to review. Nothing is created in the workspace until an owner or organizer accepts it in Brie, where they can adjust the title and times or drop items.',
+      'Propose a new event plan for an organizer to review. Nothing is created in the workspace until an owner or organizer accepts it in Applied Assembly, where they can adjust the title and times or drop items.',
       'Base it on past events: use search_events and get_event_plan, and list the IDs you used in citedEventIds.',
       'State every assumption you made (headcount, budget, lead times, anything not in the cited plans) in assumptions; at least one is required.',
       'Times are ISO 8601 with an offset. To-do due dates are days before the event day (negative means after). Schedule items are minutes from the event start (negative for setup) with a duration.',
@@ -177,12 +177,12 @@ export function toolsFor(scope: KeyContext['scope'], tools: ToolDefinition[] = T
 
 export function instructionsFor(context: KeyContext) {
   return [
-    `You are connected to the Brie workspace “${context.workspaceName}” (default time zone ${context.timezone}).`,
-    'Brie plans student-organization and community events: to-dos, a run of show, venues, and attendance history.',
+    `You are connected to the Applied Assembly workspace “${context.workspaceName}” (default time zone ${context.timezone}).`,
+    'Applied Assembly plans events for technical communities and student organizations: to-dos, a run of show, venues, and attendance history.',
     'You can only see this one workspace. Plans never include attendee or team member names or contact details, and attendance is given as totals.',
     context.scope === 'read_draft'
-      ? 'You can read plans and propose a draft event plan. A draft changes nothing until an organizer reviews and accepts it in Brie. State your assumptions and cite the past events you used.'
-      : 'This key is read-only: you cannot change anything in Brie.',
+      ? 'You can read plans and propose a draft event plan. A draft changes nothing until an organizer reviews and accepts it in Applied Assembly. State your assumptions and cite the past events you used.'
+      : 'This key is read-only: you cannot change anything in Applied Assembly.',
   ].join(' ')
 }
 
@@ -203,7 +203,7 @@ type JsonRpcMessage = { jsonrpc?: unknown; id?: JsonRpcId; method?: unknown; par
 const rpcError = (id: JsonRpcId, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
 const rpcResult = (id: JsonRpcId, result: unknown) => ({ jsonrpc: '2.0', id, result })
 
-function unauthorized(deps: McpDeps, message = 'Sign in to Brie to connect your assistant, or provide an assistant key.') {
+function unauthorized(deps: McpDeps, message = 'Sign in to Applied Assembly to connect your assistant, or provide an assistant key.') {
   const challenge = deps.oauth
     ? `Bearer realm="brie", resource_metadata="${deps.oauth.resource}?metadata=resource"`
     : 'Bearer realm="brie"'
@@ -281,7 +281,7 @@ export async function handleMcpRequest(request: Request, deps: McpDeps, tools: T
   if (request.method === 'GET' && deps.oauth && (url.searchParams.get('metadata') === 'resource'
     || url.pathname.endsWith('/.well-known/oauth-protected-resource'))) {
     return jsonResponse({ resource: deps.oauth.resource, authorization_servers: [deps.oauth.issuer],
-      bearer_methods_supported: ['header'], resource_name: 'Brie' })
+      bearer_methods_supported: ['header'], resource_name: 'Applied Assembly' })
   }
   const key = bearerKey(request)
   if (!key && (request.method === 'POST' || request.method === 'GET')) return unauthorized(deps)
@@ -317,7 +317,7 @@ export async function handleMcpRequest(request: Request, deps: McpDeps, tools: T
       if (reply) replies.push(reply)
     } catch (error) {
       if (error instanceof UnauthorizedError) return unauthorized(deps, error.message)
-      replies.push(rpcError(message.id ?? null, -32603, 'Brie could not complete that request. Try again.'))
+      replies.push(rpcError(message.id ?? null, -32603, 'Applied Assembly could not complete that request. Try again.'))
     }
   }
   if (replies.length === 0) return new Response(null, { status: 202, headers: CORS })

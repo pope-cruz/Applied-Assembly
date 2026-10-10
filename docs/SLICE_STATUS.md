@@ -1,5 +1,9 @@
 # Slice completion ledger
 
+## App name: Applied Assembly — 2026-10-10
+
+The app at `/app` now shows the Applied Assembly wordmark and mark in place of “brie” (sidebar, sign-in, invitation, new workspace, assistant connection), and its copy, the sign-in and invitation emails, the MCP display title, server instructions and errors, and the suggested `claude mcp add` alias say Applied Assembly. Copy that made the product the actor now says “we.” Storage keys, CSS classes, `brie.*` schema versions, and the MCP machine name (`brie`) are unchanged. The magic-link template and `config.toml` subjects change only once redeployed to hosted Auth; the Edge Functions change on their next deploy. Verified: typecheck, lint, 363 unit tests; the MCP integration suite needs a live stack and was not run.
+
 ## Landing page: Applied Assembly — 2026-10-09
 
 The landing at `/` is rebranded as Applied Assembly, “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Same layout and mockups, new look: graphite on warm paper with one signal orange, mono section labels (01 Plan and run, 02 Remember, 03 Connect, 04 Next), a four-block mark and favicon, and a photo of a packed community event, supplied by the maintainer, dithered in orange under a schematic grid in the hero and closing, in place of the vineyard photo, which is deleted; see LICENSING.md. Assistant examples are now a hack night, an ML workshop, an AI demo night, and a sponsor dinner. A new “What we’re assembling next” section lists four directions (sponsors, projects and judging, mentors and speakers, co-hosting), each marked Exploring and introduced as not built. The app at `/app` still says Brie. Verified: lint, build, 363 unit tests, and the eight public landing browser tests at five viewports.

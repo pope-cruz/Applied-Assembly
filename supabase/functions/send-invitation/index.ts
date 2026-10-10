@@ -104,7 +104,7 @@ async function deliver(
         'Idempotency-Key': `invitation-${invite.id}`,
       },
       body: JSON.stringify({
-        from: Deno.env.get('INVITE_FROM') ?? 'Brie <onboarding@resend.dev>',
+        from: Deno.env.get('INVITE_FROM') ?? 'Applied Assembly <onboarding@resend.dev>',
         to: [invite.email],
         subject: email.subject,
         text: email.text,

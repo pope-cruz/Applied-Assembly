@@ -88,7 +88,7 @@ export function deliveryMessage(result: InviteResult): string {
   if (delivery === 'sent') return `Invitation emailed to ${recipient}.${earlier}`
   if (delivery === 'rate_limited') return `You’ve sent a lot of invitations this hour, so this one wasn’t emailed. Share the link below with ${recipient}.${earlier}`
   if (delivery === 'failed') return `Couldn’t email ${recipient}. Share the link below with them yourself.${earlier}`
-  return `Brie can’t send email yet. Share the link below with ${recipient}.${earlier}`
+  return `We can’t send email yet. Share the link below with ${recipient}.${earlier}`
 }
 
 export function InviteLink({ result }: { result: InviteResult }) {

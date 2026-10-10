@@ -59,7 +59,7 @@ describe('team invitation feedback', () => {
     api.sendInvitation.mockResolvedValue({ token: 'test-token', email: 'sam@example.test', delivery: 'unavailable' })
     await mount()
     await change(field('Email'), 'sam@example.test'); await click('Send invite')
-    expect(host.textContent).toContain('Brie can’t send email yet. Share the link below with sam@example.test.')
+    expect(host.textContent).toContain('We can’t send email yet. Share the link below with sam@example.test.')
     await click('Copy invitation link')
     expect(host.textContent).toContain('copy it manually')
     expect(host.textContent).toContain('They must sign in with sam@example.test to join')

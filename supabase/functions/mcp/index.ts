@@ -22,7 +22,7 @@ const issuer = `${resource.replace(/\/functions\/v1\/mcp$/, '')}/auth/v1`
 
 async function identity(token: string) {
   const { data, error } = await admin.auth.getClaims(token)
-  if (error || !data?.claims) throw new UnauthorizedError('Sign in to Brie again to reconnect this assistant.')
+  if (error || !data?.claims) throw new UnauthorizedError('Sign in to Applied Assembly again to reconnect this assistant.')
   return oauthIdentity(data.claims, issuer, resource)
 }
 

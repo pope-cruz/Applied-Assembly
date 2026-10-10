@@ -17,7 +17,7 @@ export function mcpServerUrl(supabaseUrl: string) {
 }
 
 export function claudeCodeCommand(serverUrl: string, secret: string) {
-  return `claude mcp add --transport http brie ${serverUrl} --header "Authorization: Bearer ${secret}"`
+  return `claude mcp add --transport http applied-assembly ${serverUrl} --header "Authorization: Bearer ${secret}"`
 }
 
 const TOOL_LABELS: Record<string, string> = {

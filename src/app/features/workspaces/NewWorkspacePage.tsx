@@ -1,7 +1,8 @@
 import { TimeZonePicker } from '../../components/TimeZonePicker'
+import { Wordmark } from '../../components/Wordmark'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Button, Field } from '../../components/ui'
 import { createWorkspace } from '../../data/api'
 import { toAppError } from '../../data/errors'
@@ -54,9 +55,7 @@ export function NewWorkspacePage() {
   return (
     <div className="app-entry">
       <div className="app-entry-card">
-        <Link to="/" className="app-wordmark">
-          brie
-        </Link>
+        <Wordmark />
         <h1 className="app-h1">Create a workspace</h1>
         <p className="app-lede">Name the organizing team and choose the default time zone. Joining an existing team? Open the invitation link from its owner.</p>
         <form onSubmit={onSubmit}>

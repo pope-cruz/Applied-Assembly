@@ -1,4 +1,4 @@
-# Brie
+# Applied Assembly (formerly Brie)
 
 ## Register
 
@@ -29,13 +29,17 @@ Brie's real alternative is a free Google Sheet that everyone already knows. Brie
 
 Not borrowed: spreadsheet formulas, formatting, or custom columns; calendar invites, recurrence, or sync; live show-calling, timers, or per-department columns from production rundown software.
 
+## Name in the app
+
+The app at `/app` shows the Applied Assembly name and the four-block mark (its fourth block in signal orange) wherever it showed the Brie wordmark; the rest of the app keeps its quiet neutral palette, per [DESIGN.md](DESIGN.md). Where copy named the product as the actor (“Brie emails your teammate”), it says “we.” Sign-in and invitation emails and the MCP server's display title say Applied Assembly. Identifiers stay `brie`: storage keys, CSS classes, `brie.*` schema versions, and the MCP server's machine name, so saved preferences and existing assistant connections keep working.
+
 ## Brand personality
 
 Operational, intentional, calm. Use direct language: “Assign task,” “Add segment,” “Import attendance.” Explain the consequence of a change in ordinary language.
 
 ## Surface boundary
 
-The public landing page at `/` sells the product by showing it, under the Applied Assembly brand: “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Keep Helvetica Neue, the four-block mark, a photo from a real community event (see [LICENSING.md](docs/LICENSING.md#bundled-assets)) dithered in signal orange under a schematic grid as the brand frame, and the graphite-and-signal palette, with mono labels for section numbers and small print. Every section pairs a short two-tone claim (the claim in ink, the explanation in slate) with an animated drawing of a real screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. The app at `/app` is still named Brie until it is rebranded separately. Rules:
+The public landing page at `/` sells the product by showing it, under the Applied Assembly brand: “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Keep Helvetica Neue, the four-block mark, a photo from a real community event (see [LICENSING.md](docs/LICENSING.md#bundled-assets)) dithered in signal orange under a schematic grid as the brand frame, and the graphite-and-signal palette, with mono labels for section numbers and small print. Every section pairs a short two-tone claim (the claim in ink, the explanation in slate) with an animated drawing of a real screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. Rules:
 
 - Show only what the product does today, with fictional workspaces, people, and counts. No customer logos, testimonials, or metrics until they are real and permitted.
 - The one exception is the “Next” section: directions under exploration, each marked Exploring and introduced as not built. Never describe them as available, and move one out only when it ships.

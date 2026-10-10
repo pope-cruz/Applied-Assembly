@@ -87,7 +87,7 @@ describe('assistant access helpers', () => {
   it('builds the server URL and Claude Code command', () => {
     expect(mcpServerUrl('https://abc.supabase.co/')).toBe('https://abc.supabase.co/functions/v1/mcp')
     expect(claudeCodeCommand('https://abc.supabase.co/functions/v1/mcp', SECRET))
-      .toBe(`claude mcp add --transport http brie https://abc.supabase.co/functions/v1/mcp --header "Authorization: Bearer ${SECRET}"`)
+      .toBe(`claude mcp add --transport http applied-assembly https://abc.supabase.co/functions/v1/mcp --header "Authorization: Bearer ${SECRET}"`)
   })
 
   it('describes logged calls in plain language', () => {
@@ -125,7 +125,7 @@ describe('assistant access page', () => {
     await act(async () => button('Create key')!.click())
     await flush()
     expect(api.createAssistantToken).toHaveBeenCalledWith('workspace', 'Team laptop', 'read', 30)
-    expect(host.textContent).toContain('This is the only time Brie shows this key.')
+    expect(host.textContent).toContain('This is the only time we show this key.')
     expect([...host.querySelectorAll('input')].some((input) => input.value === SECRET)).toBe(true)
     expect(host.querySelector('textarea')?.value).toContain(`Authorization: Bearer ${SECRET}`)
     await act(async () => button('I’ve saved it')!.click())

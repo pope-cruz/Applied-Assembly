@@ -46,11 +46,11 @@ otp_expiry = 3600
 max_frequency = "1m0s"
 
 [auth.email.template.magic_link]
-subject = "Your Brie sign-in code"
+subject = "Your Applied Assembly sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Your Brie sign-in code"
+subject = "Your Applied Assembly sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.oauth_server]

@@ -7,7 +7,7 @@ export function NotFoundPage() {
     <div className={dark ? 'brie-app dark' : 'brie-app'}>
       <div className="app-page">
         <h1 className="app-h1">Page not found</h1>
-        <p className="app-lede">That address isn’t a Brie page.</p>
+        <p className="app-lede">That address isn’t an Applied Assembly page.</p>
         <Link className="app-btn app-btn-primary" to="/app">
           Go to events
         </Link>

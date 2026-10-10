@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Wordmark } from '../../components/Wordmark'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ErrorRetry } from '../../components/ui'
 import { acceptInvitation, declineInvitation, peekInvitation } from '../../data/api'
@@ -55,9 +56,7 @@ export function InvitePage() {
     return (
       <div className="app-entry">
         <div className="app-entry-card">
-          <Link to="/" className="app-wordmark">
-            brie
-          </Link>
+          <Wordmark />
           <h1 className="app-h1">Invitation declined</h1>
           <p className="app-lede" role="status">
             You won’t join {peek.data?.workspaceName ?? 'this workspace'}. The owner will see that you declined.
@@ -71,9 +70,7 @@ export function InvitePage() {
   return (
     <div className="app-entry">
       <div className="app-entry-card">
-        <Link to="/" className="app-wordmark">
-          brie
-        </Link>
+        <Wordmark />
         <h1 className="app-h1">Join a workspace</h1>
         {peek.isLoading ? <p className="app-lede">Checking this invitation…</p> : null}
         {peek.isError ? (

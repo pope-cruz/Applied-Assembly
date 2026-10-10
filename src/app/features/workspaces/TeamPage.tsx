@@ -84,7 +84,7 @@ export function TeamPage() {
 function InviteSection({ invitation }: { invitation: ReturnType<typeof useInvitation> }) {
   return <>
     <h2 className="app-section-title" style={{ marginTop: 24 }}>Invite teammate</h2>
-    <p className="app-lede">Brie emails your teammate a link to join. You can also copy the link and share it yourself.</p>
+    <p className="app-lede">We email your teammate a link to join. You can also copy the link and share it yourself.</p>
     <div className="app-page-narrow">
       <InviteFields invitation={invitation} />
       {invitation.error ? <p className="app-error-text" role="alert">{invitation.error}</p> : null}
