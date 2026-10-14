@@ -18,7 +18,7 @@ const keys = ['Tab', 'Tab', 'Enter'] as const
 
 function Cell({ active, children, className = '' }: { active: boolean; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`flex h-9 items-center truncate px-2.5 transition-shadow duration-200 ${active ? 'relative z-10 bg-white shadow-[inset_0_0_0_2px_#18221A]' : ''} ${className}`}>
+    <div className={`flex h-9 items-center truncate px-2.5 transition-shadow duration-200 ${active ? 'relative z-10 bg-white shadow-[inset_0_0_0_2px_#171717]' : ''} ${className}`}>
       {children}
     </div>
   )
@@ -72,9 +72,13 @@ export function SheetEntry() {
           return (
             <motion.kbd
               key={index}
-              animate={{ y: pressed ? 2 : 0, backgroundColor: pressed ? '#EAFF94' : '#FFFFFF' }}
+              animate={{
+                y: pressed ? 2 : 0,
+                backgroundColor: pressed ? '#171717' : '#FFFFFF',
+                color: pressed ? '#FFFFFF' : '#202020',
+              }}
               transition={{ duration: 0.15 }}
-              className="rounded-lg border border-[#D6D9D4] px-3 py-1.5 font-sans text-[12px] text-ink shadow-[0_2px_0_#D6D9D4]"
+              className="rounded-lg border border-[#E2E2E2] px-3 py-1.5 font-sans text-[12px] shadow-[0_2px_0_#E2E2E2]"
             >
               {key}
             </motion.kbd>

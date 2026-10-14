@@ -10,9 +10,11 @@ Student organization officers and community organizers planning recurring, small
 
 ## Product purpose
 
-Run events your way. Give a team one place to plan responsibilities, follow an event schedule, and retain trustworthy attendance history when leadership changes.
+What ships is the event loop. Give a team one place to plan responsibilities, follow an event schedule, and retain trustworthy attendance history when leadership changes. Home shows open to-dos. After an event, the workspace records who attended.
 
-The MVP is a free internal operations tool. It is not a public event marketplace, registration platform, or member-management CRM. The complete scope is in [MVP.md](MVP.md).
+That is a free internal operations tool. It is not a public event marketplace, registration platform, or member-management CRM. The original scope is in [MVP.md](MVP.md).
+
+The landing line, “the infrastructure for technical communities,” is ahead of the product. The workspace does not record what a night produced, or the mentors, speakers, and sponsors a community would ask again. That record is the current roadmap in [POST_MVP_ROADMAP.md](docs/POST_MVP_ROADMAP.md#current-roadmap-the-community-record-2026-10-14). Do not describe it as available.
 
 ## Product shape
 
@@ -42,7 +44,7 @@ Operational, intentional, calm. Use direct language: “Assign task,” “Add s
 The public landing page at `/` sells the product by showing it, under the Applied Assembly brand: “The infrastructure for technical communities,” for university tech clubs, hackathon teams, dev and AI meetups, and developer relations. Keep Helvetica Neue, the four-block mark, a photo from a real community event (see [LICENSING.md](docs/LICENSING.md#bundled-assets)) dithered in signal orange under a schematic grid as the brand frame, and the graphite-and-signal palette, with mono labels for section numbers and small print. Every section pairs a short two-tone claim (the claim in ink, the explanation in slate) with an animated drawing of a real screen: the event page, keyboard entry, the day-of calendar, the phone view, the PDF, venue requests, attendance history, and an assistant draft. Rules:
 
 - Show only what the product does today, with fictional workspaces, people, and counts. No customer logos, testimonials, or metrics until they are real and permitted.
-- The one exception is the “Next” section: directions under exploration, each marked Exploring and introduced as not built. Never describe them as available, and move one out only when it ships.
+- The landing “Next” section still lists four Exploring cards: sponsors, projects and judging, mentors and speakers, and co-hosting. Those names are not the build order. The roadmap is one sequence — outcomes on the event, then one bench with those roles, then drafts that start from that record. Co-hosting stays parked. The page has not been rewritten to this sequence. Until it is, leave the four cards as not-built, and do not add a fifth.
 - Mockups are decorative (`aria-hidden`); the surrounding text must carry the meaning on its own.
 - Animations play only while on screen and loop. Under reduced motion they hold their finished state, and shaders stop.
 - Every call to action goes to `/app/sign-in`; sign-up is open and free.
@@ -70,4 +72,4 @@ Planning baseline: WCAG 2.2 AA, complete keyboard access, reduced motion, labele
 
 ## Planning status
 
-This document records the product direction and MVP scope. The core application is implemented; release acceptance is still in progress. See the [completion ledger](docs/SLICE_STATUS.md) for current verification evidence and remaining work. The [post-MVP roadmap](docs/POST_MVP_ROADMAP.md) records the next attendance, venue, and MCP work. Read [DESIGN.md](DESIGN.md), [architecture](docs/ARCHITECTURE.md), and [implementation slices](docs/IMPLEMENTATION.md) together.
+This document records the product direction. The event loop is implemented; release acceptance is still in progress. See the [completion ledger](docs/SLICE_STATUS.md) for verification evidence. The [post-MVP roadmap](docs/POST_MVP_ROADMAP.md) records the community record as the current work, and the finished attendance, venue, and assistant sequence beneath it. Read [DESIGN.md](DESIGN.md), [architecture](docs/ARCHITECTURE.md), and [implementation slices](docs/IMPLEMENTATION.md) together.

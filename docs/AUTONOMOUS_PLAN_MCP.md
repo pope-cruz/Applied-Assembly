@@ -1,6 +1,8 @@
 # Autonomous session plan: finish venues, then the MCP planning surface
 
-Drafted 2026-09-30 against `main` at `5f14b42`. This covers roadmap step 3's remaining gap and all of step 4 in [POST_MVP_ROADMAP.md](POST_MVP_ROADMAP.md).
+Status: finished 2026-09-30. This file is the record of that session, not current work. Venue comparison and the MCP planning surface are the completed sequence in [POST_MVP_ROADMAP.md](POST_MVP_ROADMAP.md#completed-attendance-venues-and-planning-access). The current roadmap is the [community record](POST_MVP_ROADMAP.md#current-roadmap-the-community-record-2026-10-14).
+
+Drafted 2026-09-30 against `main` at `5f14b42`. This covers the old roadmap’s venue-comparison gap and its MCP planning step.
 
 ## Outcome (2026-09-30)
 

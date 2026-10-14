@@ -55,7 +55,7 @@ export function VenueRequest() {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.45, ease }}
             >
-              <div className={`flex items-center gap-2 border-b border-[#E2E2E2] py-2 transition-colors duration-700 ${step === 2 ? 'bg-[#FAFFE6]' : ''}`}>
+              <div className={`flex items-center gap-2 border-b border-[#E2E2E2] py-2 transition-colors duration-700 ${step === 2 ? 'bg-[#E8E8E8]' : ''}`}>
                 <CheckBox done={false} />
                 <span className="min-w-0 flex-1 truncate text-[#202020]">Request Studio B</span>
                 <Avatar name="Alex" />

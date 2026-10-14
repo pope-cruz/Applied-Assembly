@@ -29,9 +29,9 @@ export function Nav() {
       initial={{ opacity: 0, y: -16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease }}
-      className="sticky top-3 z-50 mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 rounded-full border border-rule/80 bg-white/80 pl-5 pr-2 backdrop-blur-md md:pl-6"
+      className="sticky top-3 z-50 mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-2 rounded-full border border-rule/80 bg-white/80 pr-1.5 pl-3 backdrop-blur-md sm:gap-4 sm:pr-2 sm:pl-5 md:pl-6"
     >
-      <a href="/" aria-label="Applied Assembly home" className="flex min-h-11 items-center text-[19px] text-ink max-[389px]:text-[16px]">
+      <a href="/" aria-label="Applied Assembly home" className="flex min-h-11 min-w-0 items-center text-[14px] text-ink min-[380px]:text-[16px] sm:text-[19px]">
         <Wordmark />
       </a>
       <nav aria-label="Sections" className="hidden items-center gap-8 md:flex">
@@ -41,11 +41,11 @@ export function Nav() {
           </a>
         ))}
       </nav>
-      <div className="flex items-center gap-1 sm:gap-3">
-        <a href="/app/sign-in" className="flex min-h-11 items-center px-3 text-[15px] tracking-[-0.01em] text-ink">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-3">
+        <a href="/app/sign-in" className="flex min-h-11 items-center px-2 text-[14px] tracking-[-0.01em] text-ink sm:px-3 sm:text-[15px]">
           Sign in
         </a>
-        <StartFree className="!min-h-10 !px-4 text-[15px] max-[419px]:hidden" />
+        <StartFree className="!min-h-10 !px-2.5 text-[13px] max-[359px]:[&_svg]:hidden min-[360px]:!px-3 min-[360px]:text-[14px] sm:!px-4 sm:text-[15px]" />
       </div>
     </motion.header>
   )

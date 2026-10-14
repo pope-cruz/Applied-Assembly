@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Check, FileSpreadsheet } from 'lucide-react'
 import { Eyebrow, Reveal, SectionTitle } from './landing/motion'
 import { ease, useStoryboard } from './landing/storyboard'
@@ -19,13 +19,13 @@ const storyboard = [1600, 900, 1200, 3200] as const
 
 const points = [
   'Import attendance from Luma, Google Forms, or any CSV. RSVPs and check-ins stay separate.',
-  'See first-timers and regulars for every event.',
+  'See first-time and repeat counts for every event.',
   'Duplicate last year’s hackathon to start from its plan.',
   'A record of events, not a leaderboard of people.',
 ]
 
 function HistoryMockup() {
-  const { ref, step } = useStoryboard<HTMLDivElement>(storyboard)
+  const { ref, step, reduce } = useStoryboard<HTMLDivElement>(storyboard)
   const imported = step >= 1
 
   return (
@@ -62,6 +62,20 @@ function HistoryMockup() {
             </div>
           )
         })}
+        <AnimatePresence>
+          {step >= 2 && (
+            <motion.p
+              initial={reduce ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.35, ease }}
+              className="mt-3 text-[12px] text-[#626262]"
+            >
+              <span className="text-[#202020]">Apr 2026</span>
+              {' · 22 first-time · 36 repeat'}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )
