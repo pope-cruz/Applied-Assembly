@@ -66,7 +66,7 @@ export function DayGrid() {
               animate={{ top: start * PX_PER_MIN + 2, height: length * PX_PER_MIN - 4 }}
               transition={{ duration: 0.6, ease }}
               className={`absolute overflow-hidden rounded-md px-2 ${compact ? 'flex items-center text-[10px] leading-[12px]' : 'py-1 text-[11px] leading-[14px]'} ${
-                block.buffer ? 'border border-dashed border-[#A8AFA6] bg-transparent text-[#626262]' : 'border border-[#D9DED7] bg-[#F3F5F1] text-[#202020]'
+                block.buffer ? 'border border-dashed border-[#858585] bg-white text-[#626262]' : 'border border-[#858585] border-l-[3px] bg-white text-[#202020]'
               }`}
               style={{ left: `calc(44px + ${block.column} * ((100% - 44px) / 3) + 3px)`, width: 'calc((100% - 44px) / 3 - 6px)' }}
             >
@@ -74,7 +74,7 @@ export function DayGrid() {
               {!compact && (
                 <motion.span
                   className="block rounded-sm tabular-nums text-[#626262]"
-                  animate={{ backgroundColor: highlight && step < 3 ? '#EAFF94' : 'rgba(234,255,148,0)' }}
+                  animate={{ backgroundColor: highlight && step < 3 ? '#E8E8E8' : 'rgba(232,232,232,0)' }}
                   transition={{ duration: 0.3 }}
                 >
                   {clock(start)} · {length} min

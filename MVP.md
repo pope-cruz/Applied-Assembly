@@ -1,6 +1,6 @@
 # Brie MVP specification
 
-Status: implementation-ready plan, 2026-09-12. Revised 2026-09-18 for the one-page event, Home, and run-of-show direction in [PRODUCT.md](PRODUCT.md#product-shape). Sections 4A–4I describe the revised structure; decisions still open are in section 5.
+Status: original release scope, written 2026-09-12 and revised 2026-09-18 for the one-page event, Home, and run-of-show direction in [PRODUCT.md](PRODUCT.md#product-shape). The event loop described here is implemented. This file is not the list of what to build next. Later attendance, venue, and assistant work, and the current community-record roadmap, are in [docs/POST_MVP_ROADMAP.md](docs/POST_MVP_ROADMAP.md). Sections 4A–4I describe the revised structure; decisions still open at the time of writing are in section 5.
 
 ## 1. Scope and outcome
 

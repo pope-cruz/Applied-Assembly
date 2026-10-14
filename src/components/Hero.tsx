@@ -23,13 +23,11 @@ export function Hero() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.1, ease }}
-        className="group mb-8 inline-flex items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-4 text-[14px] text-slate transition-colors hover:text-ink"
+        className="group mb-8 flex w-fit max-w-full items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-4 text-left text-[14px] text-slate transition-colors hover:text-ink"
       >
         <span className="whitespace-nowrap rounded-full bg-ink px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-white">New</span>
-        <span className="whitespace-nowrap">
-          Draft plans over MCP<span className="hidden sm:inline"> from past events</span>
-        </span>
-        <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        <span className="min-w-0 text-pretty">Draft next month’s plan from last year’s event</span>
+        <ArrowRight aria-hidden className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
       </motion.a>
 
       <h1 className="max-w-[14ch] px-2 text-[clamp(2.25rem,8.5vw,6.25rem)] leading-[0.98] tracking-[-0.055em] text-balance text-ink">

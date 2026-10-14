@@ -35,7 +35,7 @@ const storyboard = [1400, 1000, 1000, 2000, 1500, 2600] as const
 
 export function Avatar({ name, size = 'size-5' }: { name: string; size?: string }) {
   return (
-    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-[#E4E7E2] text-[9px] font-medium text-ink`}>
+    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-[#E8E8E8] text-[9px] font-medium text-ink`}>
       {name[0]}
     </span>
   )
@@ -141,7 +141,7 @@ export function EventWindow() {
             <AnimatePresence>
               {typing && (
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.35, ease }}>
-                  <div className={step === 3 ? 'rounded-sm bg-[#FAFFE6] ring-1 ring-[#C9D97A]' : ''}>
+                  <div className={step === 3 ? 'rounded-sm bg-[#F5F5F5] ring-1 ring-[#171717]' : ''}>
                     <TodoRow title="Print name tags" who="Jordan" due="Apr 15" done={false}>
                       <Typed text="Print name tags" speed={55} />
                     </TodoRow>

@@ -1,5 +1,11 @@
 # Slice completion ledger
 
+## Roadmap reset — 2026-10-14
+
+The attendance, venue, and assistant sequence is complete as product work. What ships is the event loop: Before, Day of, and After as attendance; Home as open to-dos; duplicate and assistant drafts of the plan. The workspace does not record what an event produced, or who the community would ask again.
+
+The current roadmap is the community record in [POST_MVP_ROADMAP.md](POST_MVP_ROADMAP.md#current-roadmap-the-community-record-2026-10-14): outcomes on the event, then one bench for mentors, speakers, and sponsors, then drafts that start from that record. Co-hosting is parked. The landing Next section still shows four Exploring cards and was not changed. Docs only: `PRODUCT.md`, `README.md`, `MVP.md`, `docs/POST_MVP_ROADMAP.md`, and `docs/AUTONOMOUS_PLAN_MCP.md`.
+
 ## App name: Applied Assembly — 2026-10-10
 
 The app at `/app` now shows the Applied Assembly wordmark and mark in place of “brie” (sidebar, sign-in, invitation, new workspace, assistant connection), and its copy, the sign-in and invitation emails, the MCP display title, server instructions and errors, and the suggested `claude mcp add` alias say Applied Assembly. Copy that made the product the actor now says “we.” Storage keys, CSS classes, `brie.*` schema versions, and the MCP machine name (`brie`) are unchanged. The magic-link template and `config.toml` subjects change only once redeployed to hosted Auth; the Edge Functions change on their next deploy. Verified: typecheck, lint, 363 unit tests; the MCP integration suite needs a live stack and was not run.
