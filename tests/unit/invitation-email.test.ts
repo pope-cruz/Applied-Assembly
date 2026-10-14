@@ -12,7 +12,7 @@ describe('invitation email', () => {
 
   it('names the inviter, workspace, role, link, and expiry', () => {
     const email = buildInvitationEmail(base)
-    expect(email.subject).toBe('Riley invited you to Harvest Fest on Brie')
+    expect(email.subject).toBe('Riley invited you to Harvest Fest on Applied Assembly')
     expect(email.text).toContain('as a member, so you can read event plans')
     expect(email.text).toContain('https://brie.pope.dev/app/invite/abc123')
     expect(email.text).toContain('expires on October 2')
@@ -27,7 +27,7 @@ describe('invitation email', () => {
   })
 
   it('falls back when names are blank', () => {
-    expect(buildInvitationEmail({ ...base, inviterName: ' ', workspaceName: '' }).subject).toBe('A teammate invited you to their team on Brie')
+    expect(buildInvitationEmail({ ...base, inviterName: ' ', workspaceName: '' }).subject).toBe('A teammate invited you to their team on Applied Assembly')
   })
 })
 

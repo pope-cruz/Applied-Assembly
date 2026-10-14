@@ -72,7 +72,7 @@ To remove one person's kept original import rows in a workspace (for example, on
 Before publishing:
 
 - [ ] Confirm AGPL-3.0-only or another license with maintainers. Do not add a LICENSE file silently.
-- [ ] Resolve the vineyard image provenance and preserve dependency/font notices; see [LICENSING.md](LICENSING.md) for the October 2 audit.
+- [ ] Preserve dependency/font notices; see [LICENSING.md](LICENSING.md) for the October 2 audit.
 - [ ] Do not distribute Helvetica Neue font files.
 
 ## Release demonstration

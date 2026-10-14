@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { Check, FileSpreadsheet } from 'lucide-react'
-import { Reveal, SectionTitle } from './landing/motion'
+import { Eyebrow, Reveal, SectionTitle } from './landing/motion'
 import { ease, useStoryboard } from './landing/storyboard'
 
 // Attendance history across past runs of an event, and the import receipt that feeds it.
@@ -18,8 +18,9 @@ const MAX = 60
 const storyboard = [1600, 900, 1200, 3200] as const
 
 const points = [
-  'Import attendance from any CSV, like a Luma or Google Forms export.',
-  'Duplicate last year’s event to start from its plan.',
+  'Import attendance from Luma, Google Forms, or any CSV. RSVPs and check-ins stay separate.',
+  'See first-timers and regulars for every event.',
+  'Duplicate last year’s hackathon to start from its plan.',
   'A record of events, not a leaderboard of people.',
 ]
 
@@ -51,7 +52,7 @@ function HistoryMockup() {
               <span className="w-20 shrink-0 text-[#202020]">{event.term}</span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#F0F0F0]">
                 <motion.span
-                  className="block h-full rounded-full bg-[#536349]"
+                  className="block h-full rounded-full bg-graphite"
                   initial={false}
                   animate={{ width: step >= 2 || index > 0 ? `${(value / MAX) * 100}%` : '0%' }}
                   transition={{ duration: 0.9, ease, delay: index === 0 ? 0 : 0.05 }}
@@ -72,13 +73,14 @@ export function History() {
       <div className="grid items-center gap-14 lg:grid-cols-[1fr_minmax(0,480px)] lg:gap-20">
         <div>
           <Reveal>
-            <SectionTitle claim="History that outlasts turnover." detail="People move on. The record stays." />
+            <Eyebrow index="02" label="Remember" className="mb-6" />
+            <SectionTitle claim="Infrastructure that outlasts turnover." detail="Officers graduate. The record stays." />
           </Reveal>
           <Reveal delay={0.08}>
             <ul className="mt-10 flex flex-col gap-5">
               {points.map((point) => (
-                <li key={point} className="flex gap-3 text-[17px]/7 tracking-[-0.015em] text-sage">
-                  <Check aria-hidden className="mt-1.5 size-4 shrink-0 text-moss" strokeWidth={2.5} />
+                <li key={point} className="flex gap-3 text-[17px]/7 tracking-[-0.015em] text-slate">
+                  <Check aria-hidden className="mt-1.5 size-4 shrink-0 text-signal" strokeWidth={2.5} />
                   {point}
                 </li>
               ))}

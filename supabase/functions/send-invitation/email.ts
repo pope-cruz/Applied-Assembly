@@ -53,9 +53,9 @@ export function buildInvitationEmail(input: InvitationEmailInput) {
     day: 'numeric',
     timeZone: 'UTC',
   })
-  const subject = `${inviter} invited you to ${workspace} on Brie`
+  const subject = `${inviter} invited you to ${workspace} on Applied Assembly`
   const text = [
-    `${inviter} invited you to join ${workspace} on Brie as ${ROLE_COPY[input.role]}.`,
+    `${inviter} invited you to join ${workspace} on Applied Assembly as ${ROLE_COPY[input.role]}.`,
     '',
     `Accept the invitation: ${input.link}`,
     '',
@@ -63,7 +63,7 @@ export function buildInvitationEmail(input: InvitationEmailInput) {
     'If you weren’t expecting this, you can ignore this email.',
   ].join('\n')
   const html = `<h2>${escapeHtml(inviter)} invited you to ${escapeHtml(workspace)}</h2>
-<p>You’re invited to join ${escapeHtml(workspace)} on Brie as ${escapeHtml(ROLE_COPY[input.role])}.</p>
+<p>You’re invited to join ${escapeHtml(workspace)} on Applied Assembly as ${escapeHtml(ROLE_COPY[input.role])}.</p>
 <p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:10px 16px;background:#1f1f1f;color:#ffffff;border-radius:6px;text-decoration:none;">Accept invitation</a></p>
 <p>Sign in with this email address to join. The link expires on ${escapeHtml(expires)}.</p>
 <p style="color:#6b6b6b;">If the button doesn’t work, paste this link into your browser:<br>${escapeHtml(input.link)}</p>

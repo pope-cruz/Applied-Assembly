@@ -1,15 +1,17 @@
 import { motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { ease } from './storyboard'
+import { Wordmark } from './Wordmark'
 
 const links = [
   { href: '#product', label: 'Product' },
   { href: '#history', label: 'History' },
   { href: '#assistant', label: 'Assistant' },
+  { href: '#next', label: 'Next' },
 ] as const
 
-export function StartFree({ tone = 'ink', className = '' }: { tone?: 'ink' | 'lime'; className?: string }) {
-  const colors = tone === 'lime' ? 'bg-lime text-ink hover:bg-white' : 'bg-ink text-white hover:bg-[#2B3A2E]'
+export function StartFree({ tone = 'ink', className = '' }: { tone?: 'ink' | 'signal'; className?: string }) {
+  const colors = tone === 'signal' ? 'bg-signal text-ink hover:bg-white' : 'bg-ink text-white hover:bg-graphite'
   return (
     <a
       href="/app/sign-in"
@@ -29,12 +31,12 @@ export function Nav() {
       transition={{ duration: 0.7, ease }}
       className="sticky top-3 z-50 mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 rounded-full border border-rule/80 bg-white/80 pl-5 pr-2 backdrop-blur-md md:pl-6"
     >
-      <a href="/" className="text-[26px]/8 font-medium tracking-[-0.06em] text-ink">
-        brie
+      <a href="/" aria-label="Applied Assembly home" className="flex min-h-11 items-center text-[19px] text-ink max-[389px]:text-[16px]">
+        <Wordmark />
       </a>
       <nav aria-label="Sections" className="hidden items-center gap-8 md:flex">
         {links.map((link) => (
-          <a key={link.href} href={link.href} className="text-[15px] tracking-[-0.01em] text-sage transition-colors hover:text-ink">
+          <a key={link.href} href={link.href} className="text-[15px] tracking-[-0.01em] text-slate transition-colors hover:text-ink">
             {link.label}
           </a>
         ))}
@@ -43,7 +45,7 @@ export function Nav() {
         <a href="/app/sign-in" className="flex min-h-11 items-center px-3 text-[15px] tracking-[-0.01em] text-ink">
           Sign in
         </a>
-        <StartFree className="!min-h-10 !px-4 text-[15px] max-[359px]:hidden" />
+        <StartFree className="!min-h-10 !px-4 text-[15px] max-[419px]:hidden" />
       </div>
     </motion.header>
   )

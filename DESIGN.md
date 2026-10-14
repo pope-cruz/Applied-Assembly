@@ -2,7 +2,7 @@
 
 ## Scope and reference
 
-Applies only to `/app` and its authentication surfaces. The public landing page follows its own rules in [PRODUCT.md](PRODUCT.md#surface-boundary). Its large headings, green palette, shaders, motion, and hero rounding are not application tokens. Do not rewrite `src/styles.css` global theme values to implement this file.
+Applies only to `/app` and its authentication surfaces. The public landing page follows its own rules in [PRODUCT.md](PRODUCT.md#surface-boundary). Its large headings, palette, shaders, motion, and hero rounding are not application tokens. Do not rewrite `src/styles.css` global theme values to implement this file.
 
 Primary visual reference: [Aside](https://aside.com/), inspected 2026-09-12, specifically its illustrated desktop product interface: compact sidebar rows, subdued supporting labels, pale surfaces, and a clear main working pane. This is a translation of that component language, not a copy of its branding, sky imagery, browser toolbar, assistant composer, or landing page. The exact values below are Brie design decisions, not measured Aside values.
 

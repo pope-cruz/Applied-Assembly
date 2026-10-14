@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Wordmark } from '../../components/Wordmark'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Button, ErrorRetry, Field } from '../../components/ui'
@@ -58,22 +59,22 @@ export function ConnectAssistantPage() {
   }
 
   return <div className="app-entry"><div className="app-entry-card">
-    <Link to="/" className="app-wordmark">brie</Link>
+    <Wordmark />
     <h1 className="app-h1">Connect your assistant</h1>
-    {!configured ? <p className="app-lede">Sign-in isn’t available for this Brie installation yet.</p>
+    {!configured ? <p className="app-lede">Sign-in isn’t available for this Applied Assembly installation yet.</p>
       : !authorizationId ? <>
-        <p className="app-lede">Start the connection in your assistant’s settings. Brie will bring you here to sign in and choose a workspace.</p>
-        <Link className="app-text-link" to="/app">Go to Brie</Link>
+        <p className="app-lede">Start the connection in your assistant’s settings. Applied Assembly will bring you here to sign in and choose a workspace.</p>
+        <Link className="app-text-link" to="/app">Go to Applied Assembly</Link>
       </> : details.isPending || workspaces.isPending ? <p role="status">Loading connection details…</p>
         : details.isError || workspaces.isError ? <ErrorRetry
           message={details.isError ? details.error.message : 'Couldn’t load your workspaces. Try again.'}
           onRetry={() => { void details.refetch(); void workspaces.refetch() }} />
           : details.data && 'redirect_url' in details.data ? <>
-            <p className="app-lede">You’ve already approved this assistant. Continue to return to it, or open Brie to manage its access.</p>
+            <p className="app-lede">You’ve already approved this assistant. Continue to return to it, or open Applied Assembly to manage its access.</p>
             <Button onClick={() => window.location.assign(details.data && 'redirect_url' in details.data ? details.data.redirect_url : '/app')}>Continue to assistant</Button>
-            <p className="app-meta"><Link to="/app">Manage access in Brie</Link></p>
+            <p className="app-meta"><Link to="/app">Manage access in Applied Assembly</Link></p>
           </> : request ? <>
-            <p className="app-lede"><strong>{request.client.name || 'This assistant'}</strong> wants to connect to Brie.</p>
+            <p className="app-lede"><strong>{request.client.name || 'This assistant'}</strong> wants to connect to Applied Assembly.</p>
             <p className="app-meta app-connect-account">Signed in as {user?.email}</p>
             <p className="app-meta app-connect-account">Returns to {request.redirect_uri}</p>
             {request.scope.trim() ? <p className="app-meta">Also requests: {request.scope.trim().split(/\s+/).map((permission) => ACCOUNT_PERMISSIONS[permission] ?? permission).join(', ')}.</p> : null}
@@ -91,7 +92,7 @@ export function ConnectAssistantPage() {
               </Field>
               <ul className="app-connect-permissions">
                 <li>Read event plans, schedules, venues, and attendance totals in this workspace.</li>
-                {scope === 'read_draft' ? <li>Propose draft plans for you to review and accept in Brie.</li> : null}
+                {scope === 'read_draft' ? <li>Propose draft plans for you to review and accept in Applied Assembly.</li> : null}
                 <li>Attendee names and contact details stay private.</li>
               </ul>
               <p className="app-meta">Access lasts up to one year. Revoke it anytime under Assistant access. Connecting again replaces this assistant’s previous workspace access.</p>

@@ -112,7 +112,7 @@ export function AssistantAccessPage() {
         <h2 id="browser-connect" className="app-section-title">Connect with sign-in</h2>
         <ol className="app-connect-permissions">
           <li>In your assistant’s settings, add a custom connector with the server address below.</li>
-          <li>Choose Connect and sign in to Brie.</li>
+          <li>Choose Connect and sign in to Applied Assembly.</li>
           <li>Choose this workspace, review the access, and connect.</li>
         </ol>
         <Field label="Server address">
@@ -149,7 +149,7 @@ export function AssistantAccessPage() {
       {created ? (
         <section aria-labelledby="new-secret" className="app-assistant-secret" role="region">
           <h2 id="new-secret" className="app-section-title">Copy “{created.label}” now</h2>
-          <p className="app-meta">This is the only time Brie shows this key. Store it like a password. If you lose it, revoke it and create another.</p>
+          <p className="app-meta">This is the only time we show this key. Store it like a password. If you lose it, revoke it and create another.</p>
           <Field label="Key">
             <input className="app-input app-mono" readOnly value={created.secret} onFocus={(focus) => focus.target.select()} />
           </Field>

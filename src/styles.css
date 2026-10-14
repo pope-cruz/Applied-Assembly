@@ -6,14 +6,15 @@
 @theme {
   --font-sans: "Helvetica Neue", "HelveticaNeue", system-ui, sans-serif;
 
-  --color-ink: #18221A;
-  --color-moss: #536349;
-  --color-sage: #687067;
-  --color-rule: #E7EAE6;
-  --color-paper: #F4F5F2;
-  --color-mint: #94FFAF;
-  --color-lime: #EAFF94;
-  --color-forest: #0E2416;
+  /* Landing palette: graphite inks on warm paper, one signal orange. */
+  --color-ink: #0F1012;
+  --color-graphite: #3B3E44;
+  --color-slate: #62666D;
+  --color-rule: #E4E4E0;
+  --color-paper: #F3F3F0;
+  --color-signal: #FF5B1F;
+  --color-flare: #FFB088;
+  --color-night: #0B0C0E;
 
   --text-hero: 64px;
   --text-hero--line-height: 68px;
@@ -54,6 +55,14 @@ body {
 
 .landing-fade-edges {
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Landing: a faint schematic grid laid over the dithered field. */
+.landing-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @keyframes landing-caret {

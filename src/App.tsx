@@ -5,6 +5,7 @@ import { EventTypes, Features } from './components/Features'
 import { Hero } from './components/Hero'
 import { History } from './components/History'
 import { Nav } from './components/landing/Nav'
+import { Roadmap } from './components/Roadmap'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           <Features />
           <History />
           <Assistant />
+          <Roadmap />
           <Closing />
         </main>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Wordmark } from '../../components/Wordmark'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { getSupabase, isSupabaseConfigured } from '../../data/client'
 import { Button, Field } from '../../components/ui'
 import { safeReturnPath } from '../../lib/paths'
@@ -114,9 +115,9 @@ export function SignInPage() {
 
   if (!isSupabaseConfigured()) return (
     <div className="app-entry"><div className="app-entry-card">
-      <Link to="/" className="app-wordmark">brie</Link>
+      <Wordmark />
       <h1 className="app-h1">Sign-in isn’t available yet</h1>
-      <p className="app-lede">This Brie installation still needs to be connected. Please contact the person setting up your workspace.</p>
+      <p className="app-lede">This Applied Assembly installation still needs to be connected. Please contact the person setting up your workspace.</p>
     </div></div>
   )
   if (loading) return <div className="app-entry"><p role="status">Loading…</p></div>
@@ -124,10 +125,10 @@ export function SignInPage() {
 
   return (
     <div className="app-entry"><div className="app-entry-card">
-      <Link to="/" className="app-wordmark">brie</Link>
+      <Wordmark />
       <h1 className="app-h1">{sent ? 'Check your email' : connectingAssistant ? 'Sign in to connect your assistant' : 'Sign in'}</h1>
       <p className="app-lede" role="status">
-        {sent ? `We sent a sign-in email to ${email}. Open its link, or enter the 6-digit code if it includes one.` : connectingAssistant ? 'Use your Brie email. After signing in, choose the workspace your assistant can access.' : 'Use your email. We’ll send a sign-in email.'}
+        {sent ? `We sent a sign-in email to ${email}. Open its link, or enter the 6-digit code if it includes one.` : connectingAssistant ? 'Use your Applied Assembly email. After signing in, choose the workspace your assistant can access.' : 'Use your email. We’ll send a sign-in email.'}
       </p>
       {sent ? (
         <form onSubmit={verify}>

@@ -6,7 +6,8 @@ Brie has no repository `LICENSE` and no license choice recorded in `package.json
 
 | Asset | Evidence | Remaining action |
 | --- | --- | --- |
-| `src/assets/hero-landscape.jpg` | 750×500 vineyard image, present since the initial commit; no source or attribution was found in the repository | Record its source and permission, or replace it with an asset whose rights are documented |
+| `src/assets/hero-landscape.jpg` (removed) | 750×500 vineyard image with no recorded source. Removed on 2026-10-09 | None |
+| `src/assets/hero-event.jpg`, `src/assets/closing-event.jpg` | Two 1200×671 crops of one photo of a packed community event (a Startup Week talk), supplied by the maintainer on 2026-10-09. Metadata, including any location, was stripped. Shown only dithered, in the landing hero and closing | None; the maintainer supplied it for this use |
 | Helvetica Neue CSS fallback | Platform font name only; no font bytes are bundled | No additional font file notice identified |
 | Four Roboto fonts in pdfmake's virtual filesystem | Font copyright identifies The Roboto Project Authors; matching upstream Roboto Classic `OFL.txt` is SIL Open Font License 1.1 | Full upstream OFL text is preserved in the public notices |
 
@@ -23,7 +24,7 @@ Specific checks:
 - `png-js` has no lockfile license metadata, but its installed `LICENSE` supplies MIT terms and Devon Govett's copyright; the full text is retained.
 - `fontkit`, `brotli`, `dfa` and `react-remove-scroll-bar` declare MIT but their installed packages do not supply standalone full license files. The first three installed READMEs also say MIT. The notice inventory records this gap; upstream copyright/notice requirements still need confirmation before a complete distribution audit is claimed. The installed Rolldown platform binding also lacks standalone text; its parent `rolldown` package supplies the MIT license.
 
-The remaining maintainer decisions are Brie's own license and the vineyard image's provenance. Complete the missing transitive notices as part of distribution preparation; this document records the evidence rather than legal approval.
+The remaining maintainer decision is Brie's own license. Complete the missing transitive notices as part of distribution preparation; this document records the evidence rather than legal approval.
 
 ### Exact-version follow-up — 2026-10-03
 

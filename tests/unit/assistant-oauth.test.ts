@@ -30,6 +30,6 @@ describe('assistant OAuth boundary', () => {
     }
     const metadata = await handleMcpRequest(new Request(`${resource}?metadata=resource`), deps)
     expect(await metadata.json()).toEqual({ resource, authorization_servers: [issuer],
-      bearer_methods_supported: ['header'], resource_name: 'Brie' })
+      bearer_methods_supported: ['header'], resource_name: 'Applied Assembly' })
   })
 })

@@ -9,7 +9,7 @@ export function oauthIdentity(claims: Record<string, unknown>, issuer: string, r
   if (claims.iss !== issuer || !audiences.includes(resource) || claims.role !== 'brie_assistant'
     || typeof claims.exp !== 'number' || claims.exp <= Date.now() / 1000
     || ![claims.sub, claims.client_id, claims.brie_connection_id].every((value) => typeof value === 'string' && UUID.test(value))) {
-    throw new UnauthorizedError('Sign in to Brie again to reconnect this assistant.')
+    throw new UnauthorizedError('Sign in to Applied Assembly again to reconnect this assistant.')
   }
   return { p_user_id: claims.sub as string, p_client_id: claims.client_id as string, p_connection_id: claims.brie_connection_id as string }
 }

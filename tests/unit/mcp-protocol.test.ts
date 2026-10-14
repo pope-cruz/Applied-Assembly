@@ -186,6 +186,6 @@ describe('MCP tools', () => {
     const body = await (await handleMcpRequest(post(rpc('tools/call', { name: 'list_events', arguments: {} })), deps({
       call: async () => { throw new Error('connection reset: secret detail') },
     }))).json()
-    expect(body.error).toEqual({ code: -32603, message: 'Brie could not complete that request. Try again.' })
+    expect(body.error).toEqual({ code: -32603, message: 'Applied Assembly could not complete that request. Try again.' })
   })
 })

@@ -169,7 +169,7 @@ const GROUP_TEXT: Record<PreviewGroup, { title: string; body: string; tone: 'don
   },
   'needs-review': {
     title: 'Can’t be matched',
-    body: 'No email or an invalid email, so Brie can’t tell who this is. These rows are skipped; fix the file and import it again to count them.',
+    body: 'No email or an invalid email, so we can’t tell who this is. These rows are skipped; fix the file and import it again to count them.',
     tone: 'warning',
   },
   duplicate: { title: 'Duplicates', body: 'Later rows for an email already in this file. Only the first row is used.', tone: 'neutral' },

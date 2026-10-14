@@ -1,6 +1,7 @@
 import { Sheet, SheetContent, SheetTitle } from './components/shadcn/sheet'
+import { Wordmark } from './components/Wordmark'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getWorkspace, listMyWorkspaces, type WorkspaceSummary } from './data/api'
 import { toAppError } from './data/errors'
@@ -118,9 +119,7 @@ export function AppShell() {
   const nav = (
     <>
       <div className="app-sidebar-brand">
-        <Link to="/" className="app-wordmark">
-          brie
-        </Link>
+        <Wordmark />
         <label className="sr-only" htmlFor="workspace-switcher">
           Workspace
         </label>
