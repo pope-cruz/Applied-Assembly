@@ -1,16 +1,18 @@
 import { createBrowserRouter } from 'react-router-dom'
-import { AppRoot } from './AppRoot'
-import { appChildren } from './appRoutes'
+import { appChildren, page } from './appRoutes'
 import { NotFoundPage } from './NotFoundPage'
+import { AppLoading, RouteError } from './RouteError'
 
 export const router = createBrowserRouter([
   {
     path: '/',
     lazy: () => import('../App').then((module) => ({ Component: module.default })),
+    ErrorBoundary: RouteError,
   },
   {
-    Component: AppRoot,
-    HydrateFallback: AppRoot,
+    lazy: page('AppRoot'),
+    HydrateFallback: AppLoading,
+    ErrorBoundary: RouteError,
     children: appChildren,
   },
   {

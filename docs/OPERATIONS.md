@@ -56,6 +56,30 @@ select public.purge_expired_import_sources();
 
 Expired preview payloads and kept original rows past their 180-day limit are hidden from reads immediately; these commands delete them.
 
+## Statistics
+
+Migration `0072_operator_stats.sql` adds an `ops` schema for the operator. It isn't exposed through the Data API, and browser roles have no grants on it. Read it in the SQL editor:
+
+```sql
+select * from ops.weekly_stats limit 12;        -- accounts, workspaces, activations, active workspaces, events, to-dos, imports, drafts, assistant calls
+select * from ops.workspace_retention;          -- per signup week: workspaces that came back in days 8–30 and 31–90
+select * from ops.workspace_funnel order by created_at desc;  -- per workspace: members, events, to-dos, imports, activation
+```
+
+- **Activated** means the workspace has an event, a to-do and a second person; `activated_at` is when the last of the three arrived.
+- **Active** means someone created or changed something that day (events, to-dos, run of show, imports, files, venues, joins, invitations, drafts, audited actions). Assistant reads don't count.
+- `ops.workspace_daily_activity` keeps one row per workspace per UTC day. Source rows keep only their latest update time, so the hourly `select ops.record_workspace_activity();` job (see [DEPLOYMENT.md](DEPLOYMENT.md#5-operate-and-verify)) records each day before a later edit replaces it. The migration backfills history from current timestamps, so days before it ran are undercounted.
+- Funnel counts are current rows. Removed to-dos and run-of-show rows are deleted for good, so they no longer count.
+- Everything is per workspace or per week. Don't add per-person views: the product preserves history without scoring people.
+
+## Error reports and page views
+
+Optional; setup is in [DEPLOYMENT.md](DEPLOYMENT.md#error-reports-and-page-views). The code is `src/app/lib/telemetry.ts`.
+
+- **Sentry** receives the error, its stack trace, browser and OS, the page path, and the signed-in account id (a UUID, never the email). It does not receive cookies, headers, request bodies, IP addresses (with the project setting on), or screen recordings. For unexpected database errors it receives the function name, error code and message, never `details`, which can hold the rejected values.
+- **Vercel Web Analytics** receives page views with ids replaced by `:id`, plus the referrer, country, browser and device type. It sets no cookies.
+- Before anything leaves, every URL loses its query string and fragment (search text, return paths, OAuth request ids, signed file tokens, session fragments), and `/app/invite/<token>` becomes `/app/invite/:token`.
+
 ## Scoped erasure
 
 Product MVP has no workspace or account deletion screen. An operator purge must:
@@ -64,6 +88,8 @@ Product MVP has no workspace or account deletion screen. An operator purge must:
 2. Export or retain a backup according to the operator’s retention policy.
 3. Delete only that workspace’s rows, and the Storage objects under `event-files/<workspace id>/`. Do not delete an `auth.users` row if the person still belongs to another workspace.
 4. Record that this is permanent erasure, not attendance reversion.
+
+Deleting a workspace row also deletes its `ops.workspace_daily_activity` rows. Sentry keeps an erased account's id on past error reports until they expire under the Sentry project's retention; delete them there if required.
 
 To remove one person's kept original import rows in a workspace (for example, on request), run `select public.erase_import_source_rows('<workspace id>', '<email>');`. It returns the number of rows removed. Kept rows without an email cannot be matched to a person; delete that import's kept rows from its receipt instead. This removes only kept source rows, not the person's attendance or identity.
 

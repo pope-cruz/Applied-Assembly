@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { getSupabase, isSupabaseConfigured } from '../../data/client'
 import { ErrorRetry } from '../../components/ui'
+import { identifyUser } from '../../lib/telemetry'
 
 type SessionValue = {
   configured: boolean
@@ -35,6 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('brie:last-workspace')
       }
       currentUserId = next?.user.id ?? null
+      identifyUser(currentUserId)
       setSession(next)
       setFailed(false)
       setLoading(false)

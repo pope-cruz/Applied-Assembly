@@ -1,5 +1,18 @@
 # Slice completion ledger
 
+## Statistics, error reports, and deploy safety — 2026-10-23
+
+Before real teams arrive, the operator can see how many sign up, get going, and come back, and hears about crashes.
+
+- **Statistics.** `0072_operator_stats.sql` adds the operator-only `ops` schema: `weekly_stats`, `workspace_funnel` (activated = an event, a to-do and a teammate) and `workspace_retention`, counted per workspace, never per person. An hourly `ops.record_workspace_activity()` job keeps active days after later edits or deletes replace their timestamps. See [OPERATIONS.md](OPERATIONS.md#statistics).
+- **Error reports and page views.** Optional Sentry and Vercel Web Analytics (`src/app/lib/telemetry.ts`). URLs lose query strings, fragments and invitation tokens; no emails, IPs or replays. Unexpected database errors are reported with code and message only. The `mcp` function now logs requests it couldn't complete.
+- **Error screen.** A crash shows “Something went wrong” with Reload, instead of React Router's developer screen.
+- **Deploys.** Missing `/assets/` files now return 404 instead of the app's HTML. A tab open across a deploy reloads once onto the new build, then shows “Applied Assembly was updated” rather than looping.
+- **Landing weight.** `/app` pages load as their own chunk, so the landing no longer downloads the app: its entry script fell from 311 kB to 104 kB gzipped.
+- **Headers.** `vercel.json` sets a Content Security Policy, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, a referrer policy and a permissions policy.
+
+Verification: lint (9 warnings, down from 13), build, 376 unit tests (13 new), and all 20 public browser tests. A production build served with `vercel.json`'s rules passed 11 Chromium checks: landing and sign-in with no CSP violations, no app chunk on the landing, one reload then the update screen after a chunk disappears, the error screen without a reload after a chunk throws, and a framed approval page refused. A build with a Sentry DSN sent a scrubbed report (no invitation token or search text) with no CSP violations. All 72 migrations replayed on a local Postgres 16 with stubbed Auth, and `supabase/tests/operator_stats.sql` passed 15 of 15 through a minimal pgTAP stand-in; the full Supabase database suite was not run. Not verified: the hosted Sentry project, enabling Web Analytics, source map upload, and the hourly job.
+
 ## Roadmap reset — 2026-10-14
 
 The attendance, venue, and assistant sequence is complete as product work. What ships is the event loop: Before, Day of, and After as attendance; Home as open to-dos; duplicate and assistant drafts of the plan. The workspace does not record what an event produced, or who the community would ask again.

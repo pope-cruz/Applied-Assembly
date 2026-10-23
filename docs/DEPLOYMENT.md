@@ -93,7 +93,7 @@ The release browser suite requires Mailpit and may skip when the stack is unavai
    supabase db push --dry-run
    ```
 
-3. Review the pending migration list. On a new project it should include this repo's `supabase/migrations/` files through `0065_assistant_oauth.sql`. For an existing project, take a recoverable backup first. Apply only after confirming the target:
+3. Review the pending migration list. On a new project it should include this repo's `supabase/migrations/` files through `0072_operator_stats.sql`. For an existing project, take a recoverable backup first. Apply only after confirming the target:
 
    ```bash
    supabase db push
@@ -158,9 +158,19 @@ The OAuth Server feature is currently beta. Hosted dashboard settings and Auth h
    | `VITE_SUPABASE_URL` | `https://<target-project-ref>.supabase.co` | Public browser value |
    | `VITE_SUPABASE_ANON_KEY` | Target project's publishable key (`sb_publishable_...`) | Public browser value |
 
+   Optional, for error reports (see [Error reports and page views](#error-reports-and-page-views)):
+
+   | Name | Value | Exposure |
+   | --- | --- | --- |
+   | `VITE_SENTRY_DSN` | The Sentry project's DSN | Public browser value |
+   | `SENTRY_AUTH_TOKEN` | Sentry auth token with release and source map upload access | **Build secret**, never `VITE_` |
+   | `SENTRY_ORG`, `SENTRY_PROJECT` | Sentry organization and project slugs | Build only |
+
    Set Preview to the staging project's values if previews need working sign-in. Vite embeds `VITE_` values into the built JavaScript; changing them in Vercel requires a new deployment. Never add a Supabase secret/service-role key, database password, or SMTP credential to this frontend project.
 3. Deploy the selected commit. Vercel's Git integration can deploy later commits automatically; that does **not** apply database migrations or copy Auth settings. Coordinate schema changes before merging frontend code that requires them.
-4. Open the assigned HTTPS URL. Check `/` and `/app/sign-in`, then paste a nested app URL into a fresh tab and reload it. The rewrite in `vercel.json` must serve the SPA while preserving the URL.
+4. Open the assigned HTTPS URL. Check `/` and `/app/sign-in`, then paste a nested app URL into a fresh tab and reload it. The rewrite in `vercel.json` must serve the SPA while preserving the URL. A missing file under `/assets/` must return 404, not the app: that is how a tab left open across a deploy notices and reloads onto the new build.
+
+   `vercel.json` also sets a Content Security Policy. It allows browser connections only to this origin, `*.supabase.co` and `*.sentry.io`. If the app uses a custom Supabase domain, add it to `connect-src` before deploying, or sign-in will fail. The policy blocks the Vercel Toolbar on preview deployments; that is expected. `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop other sites from framing the app, including the assistant approval page.
 5. Add the final domain under Vercel **Domains**, complete its DNS instructions, wait for HTTPS to work, and update Supabase Auth URLs as above. Recheck on the final host.
 
 If you host the static `dist/` directory elsewhere, configure that host to serve `index.html` for `/app` and `/app/*`, retain the public `/` page, and set the two `VITE_` variables **at build time**. Do not copy the local `.env.local` into a deployed site.
@@ -174,11 +184,27 @@ select public.purge_expired_previews();
 select public.purge_expired_import_sources();
 ```
 
-These functions are restricted from browser roles. Monitor job failures. Configure database backups and retention appropriate to the real data, and rehearse a restore into a separate project or instance with actual email-code sign-in. [OPERATIONS.md](OPERATIONS.md) has the data recovery and scoped erasure notes.
+These functions are restricted from browser roles. Monitor job failures.
+
+Create a second, hourly job for [operator statistics](OPERATIONS.md#statistics), so a day of work is recorded before a later edit replaces its timestamps:
+
+```sql
+select ops.record_workspace_activity();
+``` Configure database backups and retention appropriate to the real data, and rehearse a restore into a separate project or instance with actual email-code sign-in. [OPERATIONS.md](OPERATIONS.md) has the data recovery and scoped erasure notes.
 
 Before inviting real users, run the [release demonstration](TESTING.md) on the deployed origin with fictional data: new owner sign-in and workspace creation; organizer/member invitations; member permission boundaries; event/task/schedule; attendance import and reversion; direct deep links; sign-out and return. Verify the production SMTP sender and final domain, and record the deployed Git commit plus migration list. The local CI workflow checks code and migrations but does not deploy them.
 
 For later releases: back up production, apply and verify new migrations, deploy the matching frontend build, then repeat the focused sign-in and workflow checks. If a frontend deployment fails, use Vercel's deployment history to return to the previous build. A frontend rollback does not roll back database migrations, so keep migrations compatible with the previous build until the release is stable.
+
+## Error reports and page views
+
+Both are optional and off until configured. Neither records names, emails, IP addresses, or screen recordings; see [OPERATIONS.md](OPERATIONS.md#error-reports-and-page-views) for exactly what leaves the browser.
+
+**Sentry (errors).** Create a Sentry project for a browser JavaScript app. In its settings, turn on **Prevent storing of IP addresses**. Add `VITE_SENTRY_DSN` to the Vercel Production environment, and `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` so the build uploads source maps and then deletes them from `dist/`. Redeploy. To confirm, open the browser console on the deployed site and run `setTimeout(() => { throw new Error('Sentry check') })`; the error should appear in Sentry with the page path and no query string. Errors are reported only from production builds. Reported: crashes caught by the app's error screen, uncaught errors, and database errors the app didn't expect (not refusals such as `FORBIDDEN` or `CONFLICT`, and not dropped connections).
+
+**Vercel Web Analytics (page views).** In the Vercel project, open **Analytics** and enable Web Analytics, then redeploy. The app sends page views only on Vercel builds (`VITE_VERCEL_ENV` is set by Vercel), with ids collapsed to `:id` so pages group together. The Hobby plan includes page views; custom events need Pro.
+
+**Edge Functions.** The `mcp` function logs requests it couldn't complete, with the tool and workspace, under **Edge Functions → mcp → Logs**. `send-invitation` already logs failed email sends.
 
 ## Historical production backlog — 2026-09-30
 

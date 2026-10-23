@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { AppError, toAppError } from './errors'
+import { AppError, isAppErrorCode, toAppError } from './errors'
+import { isExpectedFailure, reportError } from '../lib/telemetry'
 
 let client: SupabaseClient | null = null
 
@@ -41,6 +42,11 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
     if (attempt < 2 && CLOCK_SKEW.test(error.message ?? '')) {
       await new Promise((resolve) => setTimeout(resolve, CLOCK_SKEW_RETRY_MS))
       continue
+    }
+    // Coded errors are the database explaining a refusal. Anything else is a bug or an outage.
+    // Only the code and message leave: details can hold the values a constraint rejected.
+    if (!isAppErrorCode(error.message ?? '') && !isExpectedFailure(error.message ?? '')) {
+      reportError(Object.assign(new Error(error.message || 'RPC failed'), { name: `RPC ${fn}` }), { rpc: fn, code: error.code || 'none' })
     }
     throw toAppError(error)
   }
