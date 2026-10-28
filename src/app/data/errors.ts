@@ -24,7 +24,7 @@ export class AppError extends Error {
   }
 }
 
-function isAppErrorCode(value: string): value is AppErrorCode {
+export function isAppErrorCode(value: string): value is AppErrorCode {
   return (APP_ERROR_CODES as readonly string[]).includes(value)
 }
 

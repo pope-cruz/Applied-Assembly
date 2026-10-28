@@ -317,6 +317,9 @@ export async function handleMcpRequest(request: Request, deps: McpDeps, tools: T
       if (reply) replies.push(reply)
     } catch (error) {
       if (error instanceof UnauthorizedError) return unauthorized(deps, error.message)
+      // The assistant sees a generic reply; the operator finds the cause under Edge Functions → mcp → Logs.
+      const tool = isRecord(message.params) && typeof message.params.name === 'string' ? message.params.name : null
+      console.error('MCP request failed', { method: message.method, tool, workspaceId: context.workspaceId }, error)
       replies.push(rpcError(message.id ?? null, -32603, 'Applied Assembly could not complete that request. Try again.'))
     }
   }
