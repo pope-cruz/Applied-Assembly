@@ -4,6 +4,12 @@ This is a manual path for a **Vercel static frontend + managed Supabase** instal
 
 Production is live at [brie.pope.dev](https://brie.pope.dev). Hosted project settings are managed separately from this repository. Keep credentials, owners, SMTP settings, and backup policy in a private operator record.
 
+## Monitoring setup — 2026-10-27
+
+Release work is tracked in [PR #43](https://github.com/pope-cruz/brie/pull/43). Production application migrations through `0072` were applied after private schema/data backups; `0073_operator_recorder_permissions.sql` makes the restricted statistics recorder independent of installation-specific table grants. The hourly `brie-hourly-workspace-activity` job runs at minute 7; the existing daily cleanup job remains active.
+
+The existing Sentry project is `popecruz/brie`. IP storage prevention and default scrubbing are enabled. Its DSN, organization/project slugs, and limited source-map upload token are configured in Vercel Production; the token is a build secret. Web Analytics uses the included Hobby plan. The assistant and invitation functions were updated to versions 6 and 4 and both reject unauthenticated requests with HTTP 401.
+
 ## Open release items
 
 Updated 2026-10-04. Each item needs an operator, a maintainer or a physical device; none can be closed from the repository or CI alone. Check an item off here when its evidence is recorded, and link that evidence.
@@ -93,7 +99,7 @@ The release browser suite requires Mailpit and may skip when the stack is unavai
    supabase db push --dry-run
    ```
 
-3. Review the pending migration list. On a new project it should include this repo's `supabase/migrations/` files through `0072_operator_stats.sql`. For an existing project, take a recoverable backup first. Apply only after confirming the target:
+3. Review the pending migration list. On a new project it should include this repo's `supabase/migrations/` files through `0073_operator_recorder_permissions.sql`. For an existing project, take a recoverable backup first. Apply only after confirming the target:
 
    ```bash
    supabase db push
