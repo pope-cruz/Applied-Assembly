@@ -1,5 +1,7 @@
 # Operations
 
+For the latest verified release and prioritized operator follow-ups, read [RELEASE_STATUS.md](RELEASE_STATUS.md). The monitoring release is live; durable off-host backups, real inbox delivery, physical iPhone downloads, and license/notice decisions remain open.
+
 These are operator responsibilities. Reversion and archive are not privacy erasure.
 
 ## Production shape

@@ -6,20 +6,22 @@ Production is live at [brie.pope.dev](https://brie.pope.dev). Hosted project set
 
 ## Monitoring setup — 2026-10-27
 
-Release work is tracked in [PR #43](https://github.com/pope-cruz/brie/pull/43). Production application migrations through `0072` were applied after private schema/data backups; `0073_operator_recorder_permissions.sql` makes the restricted statistics recorder independent of installation-specific table grants. The hourly `brie-hourly-workspace-activity` job runs at minute 7; the existing daily cleanup job remains active.
+[PR #43](https://github.com/pope-cruz/brie/pull/43) is merged and its `5d7bcdb` production deployment is assigned to `brie.pope.dev`. All four [hosted CI jobs](https://github.com/pope-cruz/brie/actions/runs/40623710308) passed. Production application migrations through `0073` were applied after private schema/data backups; the restricted statistics recorder works independently of installation-specific table grants. The hourly `brie-hourly-workspace-activity` job runs at minute 7; the existing daily cleanup job remains active.
 
 The existing Sentry project is `popecruz/brie`. IP storage prevention and default scrubbing are enabled. Its DSN, organization/project slugs, and limited source-map upload token are configured in Vercel Production; the token is a build secret. Web Analytics uses the included Hobby plan. The assistant and invitation functions were updated to versions 6 and 4 and both reject unauthenticated requests with HTTP 401.
 
+Live acceptance passed: [synthetic Sentry issue BRIE-1](https://popecruz.sentry.io/issues/7815898939/) received the correct release and a mapped SDK source frame, with synthetic query/fragment markers absent from its URL. The test issue is resolved. Vercel recorded the test page view as `/`; the analytics script returns 200. Deep links return 200, missing assets and public source maps return 404, and security headers are present. [RELEASE_STATUS.md](RELEASE_STATUS.md) is the current handoff and prioritized follow-up list.
+
 ## Open release items
 
-Updated 2026-10-04. Each item needs an operator, a maintainer or a physical device; none can be closed from the repository or CI alone. Check an item off here when its evidence is recorded, and link that evidence.
+Updated 2026-10-27. Remaining items need an operator, a maintainer or a physical device. Check an item off when its evidence is recorded, and link that evidence.
 
 - [ ] **Real inbox delivery.** Sign in with an address you can read, then send an invitation to it. Confirm that the code email and the invitation email both arrive, and that the invitation link opens `/app/invite/<token>` on the production host. Earlier production checks used intercepted codes. See [Invitation email](#invitation-email).
 - [ ] **Physical iPhone PDF.** On an iPhone in Safari, download a run-of-show PDF and an event attachment. Then open and share each one. Automated WebKit coverage passes but does not exercise the device viewer or share sheet.
 - [ ] **Hosted 5,000-row timing.** Create a hosted staging project (none was observed). Then import, commit and re-import the fictional 5,000-row file through its HTTP/Auth path. Record repeated timings and distinct attendance. Current figures are local single samples, not p95; see [DATA_RELIABILITY.md](DATA_RELIABILITY.md).
 - [ ] **Durable off-host backups.** Choose a database and Storage backup destination, schedule and retention. Then rehearse a restore from it into a separate project with real email-code sign-in. The backup API listed no records and PITR is disabled; see [OPERATIONS.md](OPERATIONS.md#backup-and-restore).
 - [ ] **License and assets.** Choose Brie's repository license. Decide how to handle the missing exact-version notices for `fontkit@2.0.4`, `brotli@1.3.3`, `dfa@1.2.0` and `react-remove-scroll-bar@2.3.8`. See [LICENSING.md](LICENSING.md).
-- [ ] **Deploy PR #30 and accept it.** After review and merge, confirm the Vercel production deployment of the merged commit. Then repeat the focused production checks in [Operate and verify](#5-operate-and-verify), and independently confirm the `brie.pope.dev` custom-domain assignment. The connected Vercel account could not confirm it on October 2.
+- [x] **Confirm the current frontend deployment and custom domain.** Superseded by the verified PR #43 release above, which includes PR #30. Vercel confirms the production deployment and the `brie.pope.dev` assignment. Real inbox delivery and physical-device acceptance remain separate open items.
 
 Closed on 2026-10-04: hosted CI for PR #30 passed all four jobs, including the full WebKit suite. An earlier local WebKit workspace-creation timeout traced to host memory pressure rather than an app hang; see [TESTING.md](TESTING.md#automated-browser-suites).
 
