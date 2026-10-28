@@ -1,7 +1,41 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isExpectedFailure, scrubUrl } from '../../src/app/lib/telemetry'
+import * as Sentry from '@sentry/react'
+import { isExpectedFailure, scrubUrl, startTelemetry } from '../../src/app/lib/telemetry'
 import { isStaleAssetError, reloadForNewBuild } from '../../src/app/lib/staleAssets'
+
+vi.mock('@sentry/react', () => ({ init: vi.fn(), breadcrumbsIntegration: vi.fn(() => ({ name: 'Breadcrumbs' })) }))
+
+describe('production reporting privacy', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
+
+  function options() {
+    vi.stubEnv('PROD', true)
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.test/1')
+    startTelemetry()
+    return vi.mocked(Sentry.init).mock.calls[0][0]!
+  }
+
+  it('removes request payloads and secret-bearing stack URLs', () => {
+    const event = {
+      request: { url: 'https://app.test/app/invite/secret?email=sam@example.test', headers: { authorization: 'secret' }, cookies: 'session', data: 'private body' },
+      exception: { values: [{ stacktrace: { frames: [{ filename: 'https://app.test/app?token=secret', abs_path: 'https://app.test/main.js#secret' }] } }] },
+    }
+    const result = options().beforeSend!(event, {})
+    expect(result).toEqual({
+      request: { url: 'https://app.test/app/invite/:token', method: undefined },
+      exception: { values: [{ stacktrace: { frames: [{ filename: 'https://app.test/app', abs_path: 'https://app.test/main.js' }] } }] },
+    })
+  })
+
+  it('drops console and DOM breadcrumbs and keeps only safe network fields', () => {
+    const filter = options().beforeBreadcrumb!
+    expect(filter({ category: 'console', message: 'sam@example.test' }, {})).toBeNull()
+    expect(filter({ category: 'ui.click', message: 'private input' }, {})).toBeNull()
+    expect(filter({ category: 'fetch', message: 'private', data: { url: '/app?secret=token', method: 'POST', status_code: 500, body: 'private' } }, {}))
+      .toEqual({ category: 'fetch', data: { url: '/app', method: 'POST', status_code: 500 } })
+  })
+})
 
 describe('telemetry URLs', () => {
   it.each([
@@ -10,7 +44,8 @@ describe('telemetry URLs', () => {
     ['/app/w/ws/people?q=Sam%20Rivera&page=2', '/app/w/ws/people'],
     ['/app/sign-in?return=%2Fapp%2Finvite%2Fsecret', '/app/sign-in'],
     ['/app/connect-assistant?authorization_id=req-1', '/app/connect-assistant'],
-    ['https://x.supabase.co/storage/v1/object/sign/event-files/a.pdf?token=signed', 'https://x.supabase.co/storage/v1/object/sign/event-files/a.pdf'],
+    ['https://x.supabase.co/storage/v1/object/sign/event-files/sam@example.test.pdf?token=signed', 'https://x.supabase.co/storage/v1/object/:file'],
+    ['javascript:alert(1)', ''],
     ['/app#access_token=t&refresh_token=r', '/app'],
   ])('scrubs %s', (url, expected) => expect(scrubUrl(url)).toBe(expected))
 

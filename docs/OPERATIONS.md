@@ -76,7 +76,7 @@ select * from ops.workspace_funnel order by created_at desc;  -- per workspace: 
 
 Optional; setup is in [DEPLOYMENT.md](DEPLOYMENT.md#error-reports-and-page-views). The code is `src/app/lib/telemetry.ts`.
 
-- **Sentry** receives the error, its stack trace, browser and OS, the page path, and the signed-in account id (a UUID, never the email). It does not receive cookies, headers, request bodies, IP addresses (with the project setting on), or screen recordings. For unexpected database errors it receives the function name, error code and message, never `details`, which can hold the rejected values.
+- **Sentry** receives the error, its stack trace, browser and OS, the page path, and the signed-in account id (a UUID, never the email). It does not receive cookies, headers, request bodies, console arguments, DOM interaction text, IP addresses (with the project setting on), or screen recordings. For unexpected database errors it receives the function name and error code with a generic message. Server messages and `details` stay local because either can hold rejected values. Storage URLs also lose their file paths.
 - **Vercel Web Analytics** receives page views with ids replaced by `:id`, plus the referrer, country, browser and device type. It sets no cookies.
 - Before anything leaves, every URL loses its query string and fragment (search text, return paths, OAuth request ids, signed file tokens, session fragments), and `/app/invite/<token>` becomes `/app/invite/:token`.
 

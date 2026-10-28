@@ -43,13 +43,13 @@ describe('rpc', () => {
     expect(rpcMock).toHaveBeenCalledTimes(1)
   })
 
-  it('reports unexpected database errors with only their code and message', async () => {
+  it('reports unexpected database errors without server messages or rejected values', async () => {
     const { rpc } = await import('../../src/app/data/client')
     rpcMock.mockResolvedValue({ data: null, error: { message: 'function public.save_task does not exist', code: '42883', details: 'sam@example.test' } })
     await expect(rpc('save_task')).rejects.toBeTruthy()
     expect(reportError).toHaveBeenCalledTimes(1)
     const [error, tags] = reportError.mock.calls[0]
-    expect([error.name, error.message, tags]).toEqual(['RPC save_task', 'function public.save_task does not exist', { rpc: 'save_task', code: '42883' }])
+    expect([error.name, error.message, tags]).toEqual(['RPC save_task', 'Unexpected database error', { rpc: 'save_task', code: '42883' }])
     expect(JSON.stringify(reportError.mock.calls)).not.toContain('sam@example.test')
   })
 

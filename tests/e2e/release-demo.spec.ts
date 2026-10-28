@@ -468,6 +468,8 @@ test('8. organizer joins, can plan and manage attendance, but cannot administer 
   await expect(organizerPage.getByText('You already belong to')).toBeVisible()
   await organizerPage.getByRole('button', { name: 'Continue' }).click()
   await expect(organizerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/home`))
+  // This fixed-date fixture can be in the past; Home lists only upcoming events.
+  await organizerPage.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Events', exact: true }).click()
   await expect(organizerPage.getByRole('link', { name: 'Welcome night', exact: true })).toBeVisible()
   const nav = organizerPage.getByRole('navigation', { name: 'Workspace' })
   await expect(nav.getByRole('link', { name: 'People' })).toBeVisible()

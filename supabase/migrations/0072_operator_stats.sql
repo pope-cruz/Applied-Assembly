@@ -130,12 +130,12 @@ select
   date_trunc('week', w.created_at at time zone 'UTC')::date as cohort_week,
   count(*) as workspaces,
   count(*) filter (where w.created_at < now() - interval '30 days') as eligible_days_8_30,
-  count(*) filter (where exists (
+  count(*) filter (where w.created_at < now() - interval '30 days' and exists (
     select 1 from ops.workspace_daily_activity a
     where a.workspace_id = w.id and a.day between (w.created_at at time zone 'UTC')::date + 7 and (w.created_at at time zone 'UTC')::date + 29
   )) as returned_days_8_30,
   count(*) filter (where w.created_at < now() - interval '90 days') as eligible_days_31_90,
-  count(*) filter (where exists (
+  count(*) filter (where w.created_at < now() - interval '90 days' and exists (
     select 1 from ops.workspace_daily_activity a
     where a.workspace_id = w.id and a.day between (w.created_at at time zone 'UTC')::date + 30 and (w.created_at at time zone 'UTC')::date + 89
   )) as returned_days_31_90
@@ -145,6 +145,7 @@ order by 1 desc;
 
 revoke all on all tables in schema ops from public, anon, authenticated;
 grant select on all tables in schema ops to service_role;
+grant insert on ops.workspace_daily_activity to service_role;
 
 -- History from the timestamps rows still carry. Days whose edits were later overwritten are missing.
 select ops.record_workspace_activity('-infinity');

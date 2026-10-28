@@ -7,6 +7,7 @@ export const router = createBrowserRouter([
   {
     path: '/',
     lazy: () => import('../App').then((module) => ({ Component: module.default })),
+    HydrateFallback: AppLoading,
     ErrorBoundary: RouteError,
   },
   {

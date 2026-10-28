@@ -16,7 +16,10 @@ const INVITE = /^\/app\/invite\/[^/]+/
 export function scrubUrl(value: string, { collapseIds = false } = {}): string {
   let url: URL
   try { url = new URL(value, 'https://brie.invalid') } catch { return '' }
+  if (!['http:', 'https:'].includes(url.protocol)) return ''
   let path = url.pathname.replace(INVITE, '/app/invite/:token')
+  // Storage paths include workspace ids, file names, and sometimes contact details.
+  path = path.replace(/\/storage\/v1\/object\/[^/]+\/.*/, '/storage/v1/object/:file')
   if (collapseIds) path = path.replace(UUID, ':id')
   return url.origin === 'https://brie.invalid' ? path : `${url.origin}${path}`
 }
@@ -36,22 +39,36 @@ export function startTelemetry() {
       environment: import.meta.env.VITE_VERCEL_ENV || import.meta.env.MODE,
       dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
       ignoreErrors: [EXPECTED],
+      // Console arguments and DOM selectors can contain names, emails, or form content.
+      integrations: (defaults) => [
+        ...defaults.filter((integration) => !['Console', 'Breadcrumbs'].includes(integration.name)),
+        Sentry.breadcrumbsIntegration({ dom: false, sentry: false }),
+      ],
       beforeSend(event) {
-        if (event.request?.url) event.request.url = scrubUrl(event.request.url)
         if (event.request) {
-          delete event.request.query_string
-          delete event.request.cookies
-          if (event.request.headers) delete event.request.headers.Referer
+          event.request = { url: event.request.url ? scrubUrl(event.request.url) : undefined, method: event.request.method }
+        }
+        for (const exception of event.exception?.values ?? []) {
+          for (const frame of exception.stacktrace?.frames ?? []) {
+            if (frame.filename) frame.filename = scrubUrl(frame.filename)
+            if (frame.abs_path) frame.abs_path = scrubUrl(frame.abs_path)
+          }
         }
         return event
       },
       beforeBreadcrumb(breadcrumb) {
+        if (!['navigation', 'fetch', 'xhr'].includes(breadcrumb.category ?? '')) return null
         const data = breadcrumb.data
         if (data) {
+          const safe: Record<string, unknown> = {}
           for (const key of ['url', 'from', 'to'] as const) {
-            if (typeof data[key] === 'string') data[key] = scrubUrl(data[key])
+            if (typeof data[key] === 'string') safe[key] = scrubUrl(data[key])
           }
+          if (typeof data.status_code === 'number') safe.status_code = data.status_code
+          if (typeof data.method === 'string') safe.method = data.method
+          breadcrumb.data = safe
         }
+        delete breadcrumb.message
         return breadcrumb
       },
     })

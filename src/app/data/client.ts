@@ -44,9 +44,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
       continue
     }
     // Coded errors are the database explaining a refusal. Anything else is a bug or an outage.
-    // Only the code and message leave: details can hold the values a constraint rejected.
+    // Database messages as well as details can contain rejected values or personal data.
     if (!isAppErrorCode(error.message ?? '') && !isExpectedFailure(error.message ?? '')) {
-      reportError(Object.assign(new Error(error.message || 'RPC failed'), { name: `RPC ${fn}` }), { rpc: fn, code: error.code || 'none' })
+      reportError(Object.assign(new Error('Unexpected database error'), { name: `RPC ${fn}` }), { rpc: fn, code: error.code || 'none' })
     }
     throw toAppError(error)
   }
