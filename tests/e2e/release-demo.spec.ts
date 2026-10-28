@@ -470,6 +470,7 @@ test('8. organizer joins, can plan and manage attendance, but cannot administer 
   await expect(organizerPage).toHaveURL(new RegExp(`/app/w/${state.workspaceId}/home`))
   // This fixed-date fixture can be in the past; Home lists only upcoming events.
   await organizerPage.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Events', exact: true }).click()
+  await organizerPage.getByRole('button', { name: 'All', exact: true }).click()
   await expect(organizerPage.getByRole('link', { name: 'Welcome night', exact: true })).toBeVisible()
   const nav = organizerPage.getByRole('navigation', { name: 'Workspace' })
   await expect(nav.getByRole('link', { name: 'People' })).toBeVisible()
@@ -626,6 +627,7 @@ test('11. simultaneous edits conflict instead of silently overwriting', async ()
 
 test('12. archive hides and freezes the event; restore brings the plan back', async () => {
   await ownerPage.goto(`/app/w/${state.workspaceId}/events`)
+  await ownerPage.getByRole('button', { name: 'All', exact: true }).click()
   ownerPage.once('dialog', (dialog) => dialog.accept())
   const row = ownerPage.locator('.app-event-row', { hasText: 'Welcome night' }).filter({ hasNotText: 'copy' }).first()
   await row.getByRole('button', { name: 'Archive' }).click()
@@ -640,7 +642,7 @@ test('12. archive hides and freezes the event; restore brings the plan back', as
   await ownerPage.getByRole('button', { name: 'Archived' }).click()
   ownerPage.once('dialog', (dialog) => dialog.accept())
   await ownerPage.getByRole('button', { name: 'Restore' }).first().click()
-  await ownerPage.getByRole('button', { name: 'Upcoming' }).click()
+  await ownerPage.getByRole('button', { name: 'All', exact: true }).click()
   await expect(ownerPage.getByRole('link', { name: 'Welcome night', exact: true })).toBeVisible()
   await ownerPage.goto(eventUrl('/run-of-show'))
   await expect(ownerPage.getByRole('button', { name: 'Edit Doors open', exact: true })).toBeVisible()
