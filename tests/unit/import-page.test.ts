@@ -148,6 +148,33 @@ describe('import mapping', () => {
     expect(api.prepareAttendanceImport).not.toHaveBeenCalled()
   })
 
+  it('maps a full Luma guest export with check-in times already counted as attended', async () => {
+    api.prepareMixedAttendanceImport.mockResolvedValue(lumaPreview)
+    await mount()
+    await upload('Pitch Night - Guests.csv', fixture('luma-guest-export.csv'))
+    expect(host.textContent).toContain('This looks like a Luma guest export.')
+    expect(field('Email').selectedOptions[0].textContent).toMatch(/^email · e\.g\./)
+    expect(field('Attendance').selectedOptions[0].textContent).toMatch(/^checked_in_at/)
+    expect(field('RSVP').selectedOptions[0].textContent).toMatch(/^approval_status/)
+    expect(host.textContent).not.toContain('No value is marked Attended yet')
+    expect(host.textContent).toContain('2 counted as attended · 3 not counted')
+    await click('Review')
+
+    const input = api.prepareMixedAttendanceImport.mock.calls[0][0]
+    expect(input.statusMap).toEqual({
+      rsvp: { values: { approved: 'yes', pending_approval: 'unknown', declined: 'no' }, otherNonBlank: null },
+      attendance: { values: {}, otherNonBlank: 'attended' },
+    })
+    expect(input.rows[0]).toMatchObject({ email: 'mira.okonkwo@example.test', name: 'Mira Okonkwo' })
+  })
+
+  it('does not pre-fill attendance when a Luma export is mapped to another column', async () => {
+    await mount()
+    await upload('Pitch Night - Guests.csv', fixture('luma-guest-export.csv'))
+    await choose(field('Attendance'), String(field('RSVP').value))
+    expect(host.textContent).toContain('No value is marked Attended yet')
+  })
+
   it('keeps a plain name and email list on the original import', async () => {
     api.prepareAttendanceImport.mockResolvedValue({ ...lumaPreview, statusMap: null, rows: [] })
     await mount()
