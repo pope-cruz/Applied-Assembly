@@ -9,6 +9,7 @@ import { attendanceExportCsv } from '../../lib/attendanceExport'
 import { SEARCH_DEBOUNCE_MS } from '../../lib/search'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { useState } from 'react'
+import { AddPersonForm } from './AddPersonForm'
 
 export function EventAttendancePage() {
   const { workspace, event } = useOutletContext<{ workspace: WorkspaceSummary; event: EventRecord }>()
@@ -19,6 +20,7 @@ export function EventAttendancePage() {
   const [draft, setDraft] = useState(query)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const debounced = useDebouncedValue(draft, SEARCH_DEBOUNCE_MS)
 
   const allowed = canSeeAttendance(workspace.role)
@@ -77,12 +79,16 @@ export function EventAttendancePage() {
           <Button variant="secondary" busy={exporting} onClick={() => void downloadCsv()}>
             Export CSV
           </Button>
+          <Button variant="secondary" onClick={() => setAdding(true)}>
+            Add person
+          </Button>
           <Link className="app-btn app-btn-primary" to={`/app/w/${workspace.id}/events/${event.id}/attendance/import`}>
             Import CSV
           </Link>
         </div>
       </div>
       {exportError ? <p className="app-error-text" role="alert">{exportError}</p> : null}
+      {adding ? <AddPersonForm workspaceId={workspace.id} eventId={event.id} onClose={() => setAdding(false)} /> : null}
       <div className="app-toolbar">
         <Button variant={view === 'people' ? 'primary' : 'secondary'} onClick={() => setParams({ view: 'people' })}>
           People
@@ -113,9 +119,16 @@ export function EventAttendancePage() {
                 Clear search
               </Button>
             ) : (
-              <Link className="app-btn app-btn-primary" to={`/app/w/${workspace.id}/events/${event.id}/attendance/import`}>
-                Import CSV
-              </Link>
+              <div className="app-toolbar">
+                <Link className="app-btn app-btn-primary" to={`/app/w/${workspace.id}/events/${event.id}/attendance/import`}>
+                  Import CSV
+                </Link>
+                {adding ? null : (
+                  <Button variant="secondary" onClick={() => setAdding(true)}>
+                    Add person
+                  </Button>
+                )}
+              </div>
             )
           }
         />

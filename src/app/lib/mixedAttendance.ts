@@ -103,6 +103,25 @@ export function guessColumns(labels: string[]): ColumnMapping {
   return mapping
 }
 
+// A Luma guest export (event → Guests → Download as CSV). Its `email` column is
+// the guest's Luma account email, which is the identity Brie matches on; other
+// email-looking columns, such as custom registration questions, are left alone.
+const LUMA_HEADERS = ['guest_id', 'email', 'approval_status', 'checked_in_at']
+
+export function isLumaGuestExport(labels: string[]): boolean {
+  const lower = new Set(labels.map((label) => label.trim().toLowerCase()))
+  return LUMA_HEADERS.every((header) => lower.has(header))
+}
+
+// Luma writes a check-in time for each guest it checked in and leaves the cell
+// blank for everyone else, so any time in `checked_in_at` means attended. This is
+// the one attendance rule suggested, and only when that column is the one mapped.
+export function suggestAttendanceRule(labels: string[], attendanceIndex: number | null): StatusRule<AttendanceStatus> {
+  if (attendanceIndex == null || !isLumaGuestExport(labels)) return emptyRule()
+  if (labels[attendanceIndex]?.trim().toLowerCase() !== 'checked_in_at') return emptyRule()
+  return { values: {}, otherNonBlank: 'attended' }
+}
+
 // The server keeps at most 200 characters of a status cell, then compares it
 // trimmed and lower-cased.
 export function sourceValue(value: string): string {
@@ -145,7 +164,8 @@ const RSVP_YES = /^(yes|y|approved|accepted|going|attending|confirmed|registered
 const RSVP_NO = /^(no|n|declined|rejected|not going|cancell?ed|false)$/
 
 // RSVP never decides attendance, so obvious RSVP values are filled in for the
-// organizer to check. Attendance values are never suggested.
+// organizer to check. Attendance values are only suggested for a recognized Luma
+// check-in column (suggestAttendanceRule).
 export function suggestRsvpRule(values: string[]): StatusRule<RsvpStatus> {
   const rule: StatusRule<RsvpStatus> = { values: {}, otherNonBlank: null }
   for (const value of values.slice(0, MAX_LISTED_VALUES)) {

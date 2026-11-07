@@ -5,10 +5,12 @@ import {
   applyStatusRule,
   classifyMixedRows,
   guessColumns,
+  isLumaGuestExport,
   looksLikeTimes,
   mixedImportRows,
   proposeChanges,
   sampleSourceValues as sampleValues,
+  suggestAttendanceRule,
   suggestRsvpRule,
   type StatusMap,
   type StoredPerson,
@@ -523,5 +525,66 @@ describe('mixed attendance mapping helpers', () => {
       timestamp: '2026-09-01 09:12:00',
       phone: '+12125550148',
     })
+  })
+})
+
+describe('full Luma guest export', () => {
+  // Luma's own header row (39 columns, UTF-8 BOM, custom registration questions)
+  // with made-up guests.
+  const parsed = readFixture('luma-guest-export.csv')
+
+  it('is recognized, with the BOM stripped from the first header', () => {
+    expect(parsed.headers[0]).toBe('guest_id')
+    expect(parsed.headers).toHaveLength(39)
+    expect(parsed.rows.every((row) => row.values.length === 39)).toBe(true)
+    expect(isLumaGuestExport(parsed.headerLabels)).toBe(true)
+    expect(isLumaGuestExport(readFixture('mixed-attendance-luma.csv').headerLabels)).toBe(false)
+  })
+
+  it('matches on the Luma account email, not an email typed into a registration question', () => {
+    const guessed = guessColumns(parsed.headerLabels)
+    const label = (index: number | null) => (index == null ? null : parsed.headerLabels[index])
+    expect({
+      email: label(guessed.email),
+      name: label(guessed.name),
+      rsvp: label(guessed.rsvp),
+      attendance: label(guessed.attendance),
+      timestamp: label(guessed.timestamp),
+      phone: label(guessed.phone),
+    }).toEqual({
+      email: 'email',
+      name: 'name',
+      rsvp: 'approval_status',
+      attendance: 'checked_in_at',
+      timestamp: 'created_at',
+      phone: 'phone_number',
+    })
+  })
+
+  it('suggests that any check-in time means attended, only for the Luma check-in column', () => {
+    const guessed = guessColumns(parsed.headerLabels)
+    expect(suggestAttendanceRule(parsed.headerLabels, guessed.attendance)).toEqual({ values: {}, otherNonBlank: 'attended' })
+    expect(suggestAttendanceRule(parsed.headerLabels, guessed.rsvp)).toEqual({ values: {}, otherNonBlank: null })
+    expect(suggestAttendanceRule(parsed.headerLabels, null)).toEqual({ values: {}, otherNonBlank: null })
+    const plain = readFixture('mixed-attendance-luma.csv')
+    expect(suggestAttendanceRule(plain.headerLabels, guessColumns(plain.headerLabels).attendance)).toEqual({
+      values: {},
+      otherNonBlank: null,
+    })
+  })
+
+  it('counts only checked-in guests, whatever their approval status', () => {
+    const guessed = guessColumns(parsed.headerLabels)
+    const rows = classifyMixedRows(parsed.rows, guessed, {
+      rsvp: suggestRsvpRule(sampleValues(parsed.rows, guessed.rsvp)),
+      attendance: suggestAttendanceRule(parsed.headerLabels, guessed.attendance),
+    })
+    expect(rows.map(({ email, rsvp, attendance, outcome }) => ({ email, rsvp, attendance, outcome }))).toEqual([
+      { email: 'mira.okonkwo@example.test', rsvp: 'yes', attendance: 'attended', outcome: 'new' },
+      { email: 'jules@example.test', rsvp: 'yes', attendance: 'unknown', outcome: 'not_counted' },
+      { email: 'ren.sato@example.test', rsvp: 'unknown', attendance: 'unknown', outcome: 'not_counted' },
+      { email: 'noor@example.test', rsvp: 'yes', attendance: 'attended', outcome: 'new' },
+      { email: 'sasha@example.test', rsvp: 'no', attendance: 'unknown', outcome: 'not_counted' },
+    ])
   })
 })
