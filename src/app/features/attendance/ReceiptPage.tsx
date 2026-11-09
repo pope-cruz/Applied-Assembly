@@ -117,14 +117,15 @@ export function ReceiptPage() {
         />
       ) : null}
       {receipt.data.status === 'active' ? (
-        <Button variant="secondary" onClick={() => setConfirm(true)}>
+        <Button variant="secondary" busy={confirm && impact.isFetching} busyLabel="Checking impact…" onClick={() => setConfirm(true)}>
           Revert import
         </Button>
       ) : (
         <p className="app-meta">This receipt stays visible. Import a corrected file to add attendance again.</p>
       )}
       {error ? <p className="app-error-text">{error}</p> : null}
-      {confirm && impact.data ? (
+      {confirm && impact.isError ? <ErrorRetry message={toAppError(impact.error).message} onRetry={() => impact.refetch()} /> : null}
+      {confirm && impact.data && !impact.isFetching && !impact.isError ? (
         <ConfirmDialog
           title="Revert this import?"
           body={`${impact.data.disappear} attendance records will disappear. ${impact.data.retained} people remain through other active batches.`}

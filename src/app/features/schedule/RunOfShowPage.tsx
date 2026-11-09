@@ -634,12 +634,11 @@ function ItemPanel({ event, workspace, members, days, manage, segment, initial, 
   onSaved: (saved: SegmentRecord) => void | Promise<void>
   onRemove: (segment: SegmentRecord) => void
 }) {
+  if (manage) return <ItemEditor event={event} workspace={workspace} members={members} days={days} segment={segment} initial={initial} siblings={siblings} onClose={onClose} onSaved={onSaved} onRemove={onRemove} />
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose() }}>
       <SheetContent className="app-task-sheet ros-item-panel" showCloseButton={false}>
-        {manage
-          ? <ItemEditor event={event} workspace={workspace} members={members} days={days} segment={segment} initial={initial} siblings={siblings} onClose={onClose} onSaved={onSaved} onRemove={onRemove} />
-          : segment ? <ItemReader event={event} segment={segment} members={members} onClose={onClose} /> : null}
+        {segment ? <ItemReader event={event} segment={segment} members={members} onClose={onClose} /> : null}
       </SheetContent>
     </Sheet>
   )
@@ -668,8 +667,11 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
   const { draft, update, busy, error, dirty, label, startMinutes, resolution, endIso, endsNextDay, overlap, dayOptions, timeChanged, shiftLater, setShiftLater, save } =
     useSegmentEditor({ mode, event, workspace, days, segment, initial, siblings, onSaved })
   const [discard, setDiscard] = useState(false)
-  const close = () => (dirty ? setDiscard(true) : onClose())
-  return <>
+  const close = () => { if (!busy) { if (dirty) setDiscard(true); else onClose() } }
+  return <Sheet open onOpenChange={(open) => { if (!open) close() }}>
+    <SheetContent className="app-task-sheet ros-item-panel" showCloseButton={false}
+      onEscapeKeyDown={(key) => { key.preventDefault(); close() }}
+      onPointerDownOutside={(outside) => { outside.preventDefault(); close() }}>
     <SheetHeader>
       <div className="app-header-row">
         <SheetTitle>{segment ? 'Edit item' : 'Add item'}</SheetTitle>
@@ -677,8 +679,7 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
       </div>
       <SheetDescription>{event.title}</SheetDescription>
     </SheetHeader>
-    <form className="app-panel-body ros-item-form" onSubmit={(submit) => { submit.preventDefault(); void save() }}
-      onKeyDown={(key) => { if (key.key === 'Escape') { key.preventDefault(); key.stopPropagation(); close() } }}>
+    <form className="app-panel-body ros-item-form" onSubmit={(submit) => { submit.preventDefault(); void save() }}>
       <div className="ros-when">
         {dayOptions.length > 1 ? (
           <select className="ros-when-day" aria-label={`Day for ${label}`} value={draft.day} disabled={busy} onChange={(change) => update({ day: change.target.value, offset: '' })}>
@@ -712,8 +713,8 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
       {discard ? <div role="alert" className="app-banner">
         <p>Discard your changes?</p>
         <div className="app-toolbar">
-          <Button type="button" variant="secondary" onClick={() => setDiscard(false)}>Keep editing</Button>
-          <Button type="button" variant="danger" onClick={onClose}>Discard</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => setDiscard(false)}>Keep editing</Button>
+          <Button type="button" variant="danger" disabled={busy} onClick={onClose}>Discard</Button>
         </div>
       </div> : null}
       <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
@@ -723,37 +724,63 @@ function ItemEditor({ event, workspace, members, days, segment, initial, sibling
       <Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
       <Button busy={busy} busyLabel="Saving…" onClick={() => void save()}>{segment ? 'Save' : 'Add'}</Button>
     </div>
-  </>
+    </SheetContent>
+  </Sheet>
 }
 
 function TeamBriefing({ workspace, event, manage }: { workspace: WorkspaceSummary; event: EventRecord; manage: boolean }) {
   const queryClient = useQueryClient()
   const [value, setValue] = useState(event.teamBriefing || '')
-  const [savedValue, setSavedValue] = useState(event.teamBriefing || '')
+  const [baseline, setBaseline] = useState({ eventId: event.id, text: event.teamBriefing || '', version: event.version })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const dirty = value !== savedValue
+  const [conflict, setConflict] = useState(false)
+  const dirty = value !== baseline.text
+
+  // Only clean drafts follow a background refresh. Dirty text keeps the version
+  // it was based on, so a collaborator's edit still produces a conflict.
+  if (event.id !== baseline.eventId || (!dirty && !busy && event.version > baseline.version)) {
+    const text = event.teamBriefing || ''
+    setBaseline({ eventId: event.id, text, version: event.version })
+    setValue(text)
+    setError(null)
+    setConflict(false)
+  }
+
+  function loadLatest() {
+    const text = event.teamBriefing || ''
+    setBaseline({ eventId: event.id, text, version: event.version })
+    setValue(text)
+    setError(null)
+    setConflict(false)
+  }
 
   async function save() {
     setBusy(true); setError(null)
     try {
-      const result = await saveTeamBriefing(workspace.id, event.id, value, event.version)
-      setSavedValue(result.teamBriefing); setValue(result.teamBriefing)
+      const result = await saveTeamBriefing(workspace.id, event.id, value, baseline.version)
+      setBaseline({ eventId: event.id, text: result.teamBriefing, version: result.version }); setValue(result.teamBriefing)
+      setConflict(false)
       await queryClient.invalidateQueries({ queryKey: ['event', workspace.id, event.id] })
-    } catch (caught) { setError(toAppError(caught).message) }
+    } catch (caught) {
+      const failure = toAppError(caught)
+      setConflict(failure.code === 'CONFLICT')
+      setError(failure.code === 'CONFLICT' ? 'The briefing changed. Your text is kept. Loading the latest briefing will replace your unsaved text.' : failure.message)
+      if (failure.code === 'CONFLICT') await queryClient.invalidateQueries({ queryKey: ['event', workspace.id, event.id] })
+    }
     finally { setBusy(false) }
   }
 
   return <section className="ros-briefing" aria-labelledby="team-briefing-title">
     <div className="ros-section-heading">
       <h3 id="team-briefing-title">Team briefing</h3>
-      {manage && dirty ? <div className="ros-inline-actions"><span>Unsaved changes</span><Button variant="quiet" onClick={() => { setValue(savedValue); setError(null) }}>Cancel</Button><Button busy={busy} busyLabel="Saving…" onClick={save}>Save briefing</Button></div> : null}
+      {manage && dirty ? <div className="ros-inline-actions"><span>Unsaved changes</span><Button variant="quiet" disabled={busy} onClick={loadLatest}>Cancel</Button><Button busy={busy} disabled={conflict} busyLabel="Saving…" onClick={save}>Save briefing</Button></div> : null}
     </div>
     {manage ? <AutoTextarea className="ros-briefing-input" value={value} maxLength={4000}
       placeholder="Arrival instructions, meeting points, and event-wide notes" aria-label="Team briefing"
       disabled={busy} onChange={(event) => setValue(event.target.value)} />
       : value ? <p className="ros-readable-notes">{value}</p> : <p className="ros-empty-copy">No team briefing added.</p>}
-    {error ? <p className="app-error-text" role="alert">{error} <button className="ros-retry-link" onClick={save}>Retry</button></p> : null}
+    {error ? <p className="app-error-text" role="alert">{error} <button className="ros-retry-link" disabled={busy} onClick={conflict ? loadLatest : save}>{conflict ? 'Load latest briefing' : 'Retry'}</button></p> : null}
   </section>
 }
 

@@ -464,6 +464,7 @@ function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemo
     }
     if (key.key === 'Escape') {
       key.preventDefault()
+      if (saving.current) return
       setDraft(base)
       setState('idle')
       setError(null)
@@ -516,11 +517,11 @@ function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemo
       ) : null}
       <div className="todo-cells">
         {check.box}
-        <MentionInput className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off"
+        <MentionInput className="todo-title-input" aria-label={`Title for ${label}`} value={draft.title} maxLength={200} autoComplete="off" disabled={state === 'saving'}
           members={ctx.members} onValue={(title) => update({ title })}
           onPick={(id) => setDraft((current) => ({ ...current, people: addPerson(current.people, id) }))} />
         <div className="todo-date-cell">
-          <input className="todo-date-input" aria-label={`Date for ${label}`} value={draft.date} placeholder="No date" autoComplete="off"
+          <input className="todo-date-input" aria-label={`Date for ${label}`} value={draft.date} placeholder="No date" autoComplete="off" disabled={state === 'saving'}
             onChange={(change) => update({ date: change.target.value })}
             onBlur={() => { if (parsed) update({ date: formatDueDate(parsed, ctx.today) }) }} />
           {resolved ? <span className="todo-resolved">{resolved}</span> : null}
@@ -528,7 +529,7 @@ function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemo
         </div>
         {/* Picks save once the list closes (or the row loses focus), with anything else typed in the row. */}
         <PeoplePicker label={`People for ${label}`} selected={draft.people} members={ctx.members}
-          former={task.people.filter((person) => person.former)} disabled={false} emptyLabel="Unassigned"
+          former={task.people.filter((person) => person.former)} disabled={state === 'saving'} emptyLabel="Unassigned"
           onChange={(people) => update({ people })} onClose={() => void save()} />
         <div className="todo-row-actions">
           <button type="button" className="todo-notes-toggle" aria-expanded={notesOpen} aria-controls={notesId}
@@ -543,7 +544,7 @@ function EditableRow({ ctx, task, startOpen, reorder, onSaved, onRefresh, onRemo
         </div>
       </div>
       {notesOpen ? (
-        <textarea id={notesId} className="todo-notes-input" aria-label={`Notes text for ${label}`} value={draft.notes} maxLength={2000}
+        <textarea id={notesId} className="todo-notes-input" aria-label={`Notes text for ${label}`} value={draft.notes} maxLength={2000} disabled={state === 'saving'}
           placeholder="Notes" rows={3} onChange={(change) => update({ notes: change.target.value })} />
       ) : null}
       <div className="todo-row-status" aria-live="polite">

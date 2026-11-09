@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Image as ImageIcon, Link2 } from 'lucide-react'
-import { Button } from '../../components/ui'
+import { Button, ErrorRetry } from '../../components/ui'
 import {
   addEventFile, addEventLink, EVENT_FILE_MAX_BYTES, listEventAttachments, removeEventAttachment,
   renameEventAttachment, restoreEventAttachment, signEventFiles, type WorkspaceSummary,
@@ -154,7 +154,7 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
     await refresh()
   }
 
-  if (!manage && active.length === 0) return null
+  if (!manage && items.isSuccess && active.length === 0) return null
 
   return (
     <section className="event-files" aria-labelledby="event-files-title">
@@ -181,7 +181,10 @@ export function EventAttachments({ workspace, event }: { workspace: WorkspaceSum
         </p>
       ) : null}
       {actionError ? <p className="app-error-text" role="alert">{actionError}</p> : null}
+      {items.isLoading ? <p className="app-meta" role="status">Loading files and links…</p> : null}
+      {paths.length > 0 && signed.isLoading ? <p className="app-meta" role="status">Preparing file links…</p> : null}
       {items.isError ? <p className="app-error-text" role="alert">{toAppError(items.error).message} <button type="button" className="ros-retry-link" onClick={() => items.refetch()}>Retry</button></p> : null}
+      {signed.isError ? <ErrorRetry message={`Couldn’t open attached files. ${toAppError(signed.error).message}`} onRetry={() => signed.refetch()} /> : null}
 
       {active.length || uploads.length ? (
         <ul className="event-files-list">

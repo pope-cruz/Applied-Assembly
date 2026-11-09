@@ -21,9 +21,9 @@ let host: HTMLDivElement
 let root: Root
 let client: QueryClient
 async function flush() { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) }) }
-async function mount() {
-  const workspace = { id: 'workspace', role: 'owner', membershipId: 'me' }
-  const event = { id: 'event', title: 'Welcome night', archivedAt: null }
+async function mount(role = 'owner', archivedAt: string | null = null) {
+  const workspace = { id: 'workspace', role, membershipId: 'me' }
+  const event = { id: 'event', title: 'Welcome night', archivedAt }
   await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(EventAttachments, { workspace, event } as never))))
   await flush()
 }
@@ -54,6 +54,32 @@ beforeEach(() => {
   host = document.createElement('div'); host.className = 'brie-app'; document.body.append(host); root = createRoot(host)
 })
 afterEach(async () => { await act(async () => root.unmount()); client.clear(); host.remove() })
+
+describe('attachment request failures', () => {
+  it.each([['member', null], ['owner', '2026-09-18T16:00:00Z']])('shows list loading and retryable errors to %s (archived: %s)', async (role, archivedAt) => {
+    let fail!: (error: Error) => void
+    api.listEventAttachments.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject }))
+    await mount(role!, archivedAt)
+    expect(host.textContent).toContain('Loading files and links…')
+    await act(async () => fail(new Error('Files unavailable')))
+    await flush()
+    expect(host.textContent).toContain('Files unavailable')
+    await act(async () => button('Retry').click())
+    await flush()
+    expect(host.textContent).toContain('image.png')
+  })
+
+  it('shows a retry for signing failure and restores the download link', async () => {
+    api.signEventFiles.mockRejectedValueOnce(new Error('Signing unavailable'))
+    await mount('member')
+    expect(host.textContent).toContain('Couldn’t open attached files.')
+    expect(host.querySelector('a.event-file-title')).toBeNull()
+    api.signEventFiles.mockResolvedValue({ 'w/e/shot/image.png': 'https://example.test/signed-file' })
+    await act(async () => button('Retry').click())
+    await flush()
+    expect(host.querySelector('a.event-file-title')?.getAttribute('href')).toBe('https://example.test/signed-file')
+  })
+})
 
 describe('Renaming files and links', () => {
   it('renames from the row menu, selecting the name without its extension', async () => {
