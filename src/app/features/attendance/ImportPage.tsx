@@ -19,11 +19,13 @@ import {
   classifyMixedRows,
   emptyRule,
   guessColumns,
+  isLumaGuestExport,
   looksLikeTimes,
   mixedImportRows,
   previewGroup,
   ruleMarksAttended,
   sampleSourceValues,
+  suggestAttendanceRule,
   suggestRsvpRule,
   type AttendanceStatus,
   type ColumnMapping,
@@ -265,6 +267,7 @@ export function ImportPage() {
   const [rsvpRule, setRsvpRule] = useState<StatusRule<RsvpStatus>>(emptyRule())
   const [attendanceRule, setAttendanceRule] = useState<StatusRule<AttendanceStatus>>(emptyRule())
   const [preview, setPreview] = useState<ImportPreview | null>(null)
+  const [luma, setLuma] = useState(false)
   const [skipAck, setSkipAck] = useState(false)
   const recoveredId = params.get('preview')
 
@@ -305,7 +308,8 @@ export function ImportPage() {
       // A file with status columns must not default to counting everyone.
       setAttendanceChoice(guess.attendance ?? (guess.rsvp == null ? 'all' : ''))
       setRsvpRule(suggestRsvpRule(sampleSourceValues(parsed.rows, guess.rsvp)))
-      setAttendanceRule(emptyRule())
+      setLuma(isLumaGuestExport(parsed.headerLabels))
+      setAttendanceRule(suggestAttendanceRule(parsed.headerLabels, guess.attendance))
       setStep('map')
     } finally {
       setBusy(false)
@@ -457,6 +461,13 @@ export function ImportPage() {
       {step === 'map' ? (
         <>
           <h2 className="app-section-title">Map columns</h2>
+          {luma ? (
+            <p className="app-banner">
+              This looks like a Luma guest export. People are matched by the email on their Luma account (the
+              “email” column), and anyone with a time in “checked_in_at” counts as attended. Approval status is kept
+              as their RSVP. Check the choices below before you review.
+            </p>
+          ) : null}
           <ColumnSelect
             label="Email"
             value={columns.email}
@@ -480,8 +491,9 @@ export function ImportPage() {
               value={attendanceChoice === '' ? '' : String(attendanceChoice)}
               onChange={(event) => {
                 const value = event.target.value
-                setAttendanceChoice(value === '' ? '' : value === 'all' ? 'all' : Number(value))
-                setAttendanceRule(emptyRule())
+                const choice: AttendanceChoice = value === '' ? '' : value === 'all' ? 'all' : Number(value)
+                setAttendanceChoice(choice)
+                setAttendanceRule(suggestAttendanceRule(headers, typeof choice === 'number' ? choice : null))
               }}
             >
               <option value="">Choose</option>
