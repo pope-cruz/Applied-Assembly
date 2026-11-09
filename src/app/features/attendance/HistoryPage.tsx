@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Button, EmptyState, ErrorRetry, Pagination, SkeletonRows } from '../../components/ui'
@@ -23,8 +22,7 @@ export function HistoryPage() {
   const firstEventId = params.get('first') || ''
   const minEvents = params.get('min') || ''
   const notSeenSince = params.get('notSeen') || ''
-  const [draft, setDraft] = useState(query)
-  const debounced = useDebouncedValue(draft, SEARCH_DEBOUNCE_MS)
+  const debounced = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
 
   const allowed = canSeeAttendance(workspace.role)
   const filters = {
@@ -73,10 +71,10 @@ export function HistoryPage() {
         <input
           className="app-input"
           style={{ maxWidth: 260 }}
-          value={draft}
+          value={query}
+          aria-label="Search names or emails"
           placeholder="Search names or emails"
           onChange={(event) => {
-            setDraft(event.target.value)
             update({ q: event.target.value })
           }}
         />

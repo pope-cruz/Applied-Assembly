@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RunOfShowPage } from '../../src/app/features/schedule/RunOfShowPage'
+import { AppError } from '../../src/app/data/errors'
 
 // 7:30–8:30 PM EDT on Thursday, Sep 17.
 const state = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const state = vi.hoisted(() => ({
     startsAt: '2026-09-17T23:30:00Z', endsAt: '2026-09-18T00:30:00Z', timezone: 'America/New_York', archivedAt: null,
   },
   save: vi.fn(),
+  briefingSave: vi.fn(),
   paste: vi.fn(),
   remove: vi.fn(),
   purge: vi.fn(),
@@ -32,7 +34,7 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 vi.mock('../../src/app/data/api', () => ({
   listSegments: vi.fn(), listTeam: vi.fn(), removeSegment: (...args: unknown[]) => state.remove(...args), restoreSegment: vi.fn(),
-  deleteSegment: (...args: unknown[]) => state.purge(...args), saveTeamBriefing: vi.fn(),
+  deleteSegment: (...args: unknown[]) => state.purge(...args), saveTeamBriefing: (...args: unknown[]) => state.briefingSave(...args),
   saveSegment: (...args: unknown[]) => state.save(...args),
   pasteSchedule: (...args: unknown[]) => state.paste(...args),
 }))
@@ -72,6 +74,8 @@ async function render() {
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   state.role = 'owner'
+  state.event = { ...state.event, teamBriefing: '', version: 1 }
+  state.briefingSave.mockReset().mockImplementation(async (_workspace, _event, text, version) => ({ teamBriefing: text, version: version + 1 }))
   state.segments = []
   state.members = [{ id: 'me', displayName: 'Sam', removedAt: null }, { id: 'ana', displayName: 'Ana', removedAt: null }]
   state.search = ''
@@ -91,6 +95,96 @@ beforeEach(async () => {
 })
 
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
+
+describe('team briefing collaboration', () => {
+  it.each(['owner', 'member'])('refreshes clean briefing text for %s', async (role) => {
+    state.role = role
+    state.event = { ...state.event, teamBriefing: 'Old meeting point' }
+    await render()
+    state.event = { ...state.event, teamBriefing: 'Meet at the east door', version: 2 }
+    await render()
+    if (role === 'owner') expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('Meet at the east door')
+    else expect(host.querySelector('.ros-briefing')?.textContent).toContain('Meet at the east door')
+  })
+
+  it('keeps dirty text and its original version across a background refresh', async () => {
+    await render()
+    await type(field<HTMLTextAreaElement>('Team briefing'), 'My unsaved instructions')
+    state.event = { ...state.event, teamBriefing: 'Their instructions', version: 2 }
+    await render()
+    expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('My unsaved instructions')
+    state.briefingSave.mockRejectedValueOnce(new AppError('CONFLICT', 'Changed'))
+    await act(async () => button('Save briefing')!.click())
+    expect(state.briefingSave).toHaveBeenCalledWith('workspace', 'event', 'My unsaved instructions', 1)
+    expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('My unsaved instructions')
+    expect(button('Save briefing')!.disabled).toBe(true)
+    await act(async () => button('Load latest briefing')!.click())
+    expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('Their instructions')
+    await type(field<HTMLTextAreaElement>('Team briefing'), 'Updated from their instructions')
+    await act(async () => button('Save briefing')!.click())
+    expect(state.briefingSave).toHaveBeenLastCalledWith('workspace', 'event', 'Updated from their instructions', 2)
+    expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('Updated from their instructions')
+  })
+
+  it('keeps the saved text while waiting for its refreshed event', async () => {
+    await render()
+    await type(field<HTMLTextAreaElement>('Team briefing'), 'Saved instructions')
+    await act(async () => button('Save briefing')!.click())
+    expect(field<HTMLTextAreaElement>('Team briefing').value).toBe('Saved instructions')
+    expect(button('Save briefing')).toBeUndefined()
+  })
+})
+
+describe('calendar item dismissal', () => {
+  async function open() {
+    state.search = '?view=calendar'
+    state.segments = [segment({})]
+    await render()
+    await act(async () => host.querySelector<HTMLButtonElement>('.cal-block')!.click())
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)) })
+  }
+
+  it('guards Escape from the header and footer, retaining edits until explicitly discarded', async () => {
+    await open()
+    const activity = document.querySelector<HTMLInputElement>('[aria-label="Activity for Doors open"]')!
+    await type(activity, 'Unsaved activity')
+    await press(button('Close')!, 'Escape')
+    expect(host.textContent).toContain('Discard your changes?')
+    expect(activity.isConnected).toBe(true)
+    await act(async () => button('Keep editing')!.click())
+    await press(button('Cancel')!, 'Escape')
+    expect(host.textContent).toContain('Discard your changes?')
+    await act(async () => button('Discard')!.click())
+    expect(activity.isConnected).toBe(false)
+  })
+
+  it('guards backdrop dismissal and blocks dismissal while saving', async () => {
+    await open()
+    const activity = document.querySelector<HTMLInputElement>('[aria-label="Activity for Doors open"]')!
+    await type(activity, 'Unsaved activity')
+    async function backdrop() {
+      await act(async () => {
+        const pointer = new Event('pointerdown', { bubbles: true, cancelable: true })
+        Object.assign(pointer, { pointerType: 'mouse', button: 0, ctrlKey: false })
+        const overlay = document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]')!
+        overlay.dispatchEvent(pointer)
+        overlay.click()
+      })
+    }
+    await backdrop()
+    expect(host.textContent).toContain('Discard your changes?')
+    await act(async () => button('Keep editing')!.click())
+    let finish!: (saved: ReturnType<typeof segment>) => void
+    state.save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    await act(async () => button('Save')!.click())
+    await backdrop()
+    await press(document.querySelector('[role="dialog"]')!, 'Escape')
+    expect(activity.isConnected).toBe(true)
+    expect(host.textContent).not.toContain('Discard your changes?')
+    await act(async () => finish(segment({ title: 'Unsaved activity' })))
+    expect(activity.isConnected).toBe(false)
+  })
+})
 
 describe('run of show add row', () => {
   it('starts at the event start with a 30-minute length and saves on Enter', async () => {

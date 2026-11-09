@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, EmptyState, ErrorRetry, Pagination, SkeletonRows, StatusBadge } from '../../components/ui'
@@ -18,8 +18,7 @@ export function EventListPage() {
   const filter = params.get('filter') || 'upcoming'
   const query = params.get('q') || ''
   const page = Number(params.get('page') || '1')
-  const [draftQuery, setDraftQuery] = useState(query)
-  const debounced = useDebouncedValue(draftQuery, SEARCH_DEBOUNCE_MS)
+  const debounced = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
   const events = useQuery({
     queryKey: ['events', workspace.id, filter, debounced, page],
     queryFn: () => listEvents(workspace.id, filter, debounced, page),
@@ -91,11 +90,10 @@ export function EventListPage() {
         <input
           className="app-input"
           style={{ maxWidth: 280, marginLeft: 'auto' }}
-          value={draftQuery}
+          value={query}
           aria-label="Search events"
           placeholder="Search titles or locations"
           onChange={(event) => {
-            setDraftQuery(event.target.value)
             const nextParams = new URLSearchParams(params)
             nextParams.set('q', event.target.value)
             nextParams.set('page', '1')
@@ -127,7 +125,7 @@ export function EventListPage() {
           }
           action={
             query ? (
-              <Button variant="secondary" onClick={() => setFilter('all')}>
+              <Button variant="secondary" onClick={() => setParams({ filter: 'all' })}>
                 Clear filters
               </Button>
             ) : canManageEvents(workspace.role) && filter !== 'archived' && !query ? (

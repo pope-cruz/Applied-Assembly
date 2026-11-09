@@ -1,6 +1,6 @@
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Pagination, SkeletonRows, StatusBadge } from '../../components/ui'
+import { Button, EmptyState, ErrorRetry, Pagination, SkeletonRows, StatusBadge } from '../../components/ui'
 import { exportEventAttendance, getEventAttendanceGroups, listEventImports, listEventPeople } from '../../data/api'
 import type { WorkspaceSummary } from '../../data/api'
 import { toAppError } from '../../data/errors'
@@ -17,11 +17,10 @@ export function EventAttendancePage() {
   const view = params.get('view') === 'imports' ? 'imports' : 'people'
   const query = params.get('q') || ''
   const page = Number(params.get('page') || '1')
-  const [draft, setDraft] = useState(query)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const debounced = useDebouncedValue(draft, SEARCH_DEBOUNCE_MS)
+  const debounced = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
 
   const allowed = canSeeAttendance(workspace.role)
   const people = useQuery({
@@ -73,7 +72,7 @@ export function EventAttendancePage() {
             {event.attendanceCount ?? 0} distinct attendees recorded
           </p>
           {groups.data ? <p className="app-meta">{groups.data.firstTime} first-time · {groups.data.repeat} repeat</p> : null}
-          {groups.isError ? <p className="app-error-text" role="alert">{toAppError(groups.error).message}</p> : null}
+          {groups.isError ? <ErrorRetry message={toAppError(groups.error).message} onRetry={() => groups.refetch()} /> : null}
         </div>
         <div className="app-toolbar">
           <Button variant="secondary" busy={exporting} onClick={() => void downloadCsv()}>
@@ -100,16 +99,17 @@ export function EventAttendancePage() {
           <input
             className="app-input"
             style={{ maxWidth: 260 }}
-            value={draft}
+            value={query}
+            aria-label="Search names or emails"
             placeholder="Search names or emails"
             onChange={(event) => {
-              setDraft(event.target.value)
               setParams({ view: 'people', q: event.target.value, page: '1' })
             }}
           />
         ) : null}
       </div>
       {view === 'people' && people.isLoading ? <SkeletonRows /> : null}
+      {view === 'people' && people.isError ? <ErrorRetry message={toAppError(people.error).message} onRetry={() => people.refetch()} /> : null}
       {view === 'people' && people.data?.rows.length === 0 ? (
         <EmptyState
           title={query ? 'No attendance matches these filters' : 'No attendance recorded'}
@@ -150,6 +150,8 @@ export function EventAttendancePage() {
           onPage={(next) => setParams({ view: 'people', q: query, page: String(next) })}
         />
       ) : null}
+      {view === 'imports' && imports.isLoading ? <SkeletonRows /> : null}
+      {view === 'imports' && imports.isError ? <ErrorRetry message={toAppError(imports.error).message} onRetry={() => imports.refetch()} /> : null}
       {view === 'imports' && imports.data?.length === 0 ? (
         <EmptyState title="Your imports will appear here." />
       ) : null}

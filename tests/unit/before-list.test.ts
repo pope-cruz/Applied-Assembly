@@ -178,6 +178,29 @@ describe('Before after quick create', () => {
 })
 
 describe('Before rows', () => {
+  it('pauses every editable field during a save and unlocks them after failure', async () => {
+    let reject!: (error: Error) => void
+    api.saveTask.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail }))
+    await mount()
+    await click(button('Notes'))
+    const title = field('Title for Set up the welcome desk')
+    await type(title, 'Changed title')
+    await press(title, 'Enter')
+    expect(title.disabled).toBe(true)
+    expect(field('Date for Set up the welcome desk').disabled).toBe(true)
+    expect(field<HTMLTextAreaElement>('Notes text for Set up the welcome desk').disabled).toBe(true)
+    expect(field('People for Set up the welcome desk').closest('details')!.querySelector('fieldset')!.disabled).toBe(true)
+    await act(async () => reject(new Error('Offline')))
+    await flush()
+    expect(title.disabled).toBe(false)
+    expect(field('Date for Set up the welcome desk').disabled).toBe(false)
+    expect(field<HTMLTextAreaElement>('Notes text for Set up the welcome desk').disabled).toBe(false)
+    expect(field('People for Set up the welcome desk').closest('details')!.querySelector('fieldset')!.disabled).toBe(false)
+    expect(title.value).toBe('Changed title')
+    await click(button('Retry'))
+    expect(field('Title for Changed title').disabled).toBe(false)
+  })
+
   it('saves an edited row when focus leaves it', async () => {
     await mount()
     await type(field('Title for Set up the welcome desk'), 'Set up the check-in desk')

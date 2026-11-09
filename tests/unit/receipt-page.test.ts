@@ -79,6 +79,24 @@ afterEach(async () => {
 })
 
 describe('kept original rows on the receipt', () => {
+  it('shows pending reversion impact and lets a failed preview retry', async () => {
+    api.getImportReceipt.mockResolvedValue(receipt)
+    let fail!: (error: Error) => void
+    api.previewRevertImport.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject }))
+    await mount()
+    await act(async () => button('Revert import')!.click())
+    expect(button('Checking impact…')!.disabled).toBe(true)
+    await act(async () => fail(new Error('Preview unavailable')))
+    await flush()
+    expect(host.textContent).toContain('Preview unavailable')
+    expect(api.revertAttendanceImport).not.toHaveBeenCalled()
+    api.previewRevertImport.mockResolvedValue({ disappear: 3, retained: 1, batchVersion: 1, attendanceVersion: 2 })
+    await act(async () => button('Retry')!.click())
+    await flush()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('3 attendance records will disappear')
+    expect(api.previewRevertImport).toHaveBeenCalledTimes(2)
+  })
+
   it('downloads the kept rows as CSV', async () => {
     api.getImportReceipt.mockResolvedValue(receipt)
     api.getImportSource.mockResolvedValue({ headers: ['name', 'email'], rows: [['Mira', 'mira@example.test']], deleteAfter: receipt.sourceDeleteAfter })
